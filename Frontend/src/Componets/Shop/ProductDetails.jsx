@@ -78,6 +78,23 @@ const parseReviewPhotoString = (value) => {
   return [];
 };
 
+const getVariantDimensions = (variant = {}) => {
+  const explicitWidth = Number.parseFloat(variant.width);
+  const explicitHeight = Number.parseFloat(variant.height);
+  if (explicitWidth > 0 && explicitHeight > 0) {
+    return { width: explicitWidth, height: explicitHeight };
+  }
+
+  const sizeText = String(variant.size || "").replace(/,/g, ".");
+  const values = sizeText.match(/\d+(?:\.\d+)?/g)?.map(Number) || [];
+  return {
+    width: values[0] || 12,
+    height: values[1] || values[0] || 12,
+  };
+};
+
+const formatDimension = (value) => Number.isInteger(value) ? value : value.toFixed(1);
+
 const generateCompositeFrameBlobAndDataUrl = (
   frameImageSrc,
   slots = [],
@@ -682,6 +699,15 @@ const ProductDetails = () => {
   const photoSlots = frameData.photo_slots || [];
   const sizeVariants = product?.size_variants || [];
   const selectedVariant = sizeVariants[selectedVariantIndex] || {};
+  const selectedDimensions = getVariantDimensions(selectedVariant);
+  const largestVariantWidth = Math.max(
+    ...sizeVariants.map((variant) => getVariantDimensions(variant).width),
+    selectedDimensions.width,
+  );
+  const wallFrameWidth = Math.min(
+    390,
+    Math.max(190, 190 + (selectedDimensions.width / largestVariantWidth) * 200),
+  );
   const inStock = (selectedVariant.stock ?? 1) > 0;
 
   // Ensure activeSlotId defaults to the first slot when slots are available
@@ -1324,7 +1350,31 @@ const ProductDetails = () => {
                 )}
 
                 {frameData.frame_image ? (
-                  viewMode === "preview" ? (
+                  viewMode === "wall" ? (
+                    <div className="relative flex flex-col items-center justify-center pb-6 pt-2">
+                      <div
+                        className="relative overflow-hidden rounded-sm border-[10px] border-[#3d3027] bg-[#2b211c] shadow-[0_18px_30px_rgba(53,39,28,0.38)] transition-all duration-500"
+                        style={{
+                          width: `${wallFrameWidth}px`,
+                          maxWidth: "78vw",
+                          aspectRatio: `${selectedDimensions.width} / ${selectedDimensions.height}`,
+                        }}
+                      >
+                        <img
+                          src={mergedPreviewUrl || frameData.frame_image}
+                          alt={`${product.product_name} in ${selectedVariant.size || "selected size"}`}
+                          className="block h-full w-full object-cover"
+                        />
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/15 via-transparent to-black/20" />
+                      </div>
+                      <div className="mt-3 rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold text-[#4b4038] shadow-sm backdrop-blur-sm">
+                        {formatDimension(selectedDimensions.width)} × {formatDimension(selectedDimensions.height)} in
+                      </div>
+                      <p className="mt-1 text-[10px] font-semibold text-[#81776f]">
+                        {selectedVariant.size || "Standard"} wall scale
+                      </p>
+                    </div>
+                  ) : viewMode === "preview" ? (
                     /* ================= WHOLE MERGED COMPOSITE PREVIEW ================= */
                     <div className="relative mx-auto w-full max-w-[500px] overflow-hidden rounded-xl shadow-2xl transition duration-300">
                       {generatingPreview ? (
@@ -1782,7 +1832,10 @@ const ProductDetails = () => {
                         }`}
                       >
                         <span className="text-xs font-bold text-[#1d2925]">
-                          {variant.size}
+                          {variant.size || `${formatDimension(getVariantDimensions(variant).width)} × ${formatDimension(getVariantDimensions(variant).height)}`}
+                        </span>
+                        <span className="mt-1 text-[10px] font-semibold text-[#777]">
+                          {formatDimension(getVariantDimensions(variant).width)} × {formatDimension(getVariantDimensions(variant).height)} in
                         </span>
                         <span className="mt-1 text-xs font-bold text-[#1a3c36]">
                           ₹{variant.offer_price || variant.mrp}
