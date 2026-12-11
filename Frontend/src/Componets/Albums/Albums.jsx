@@ -17,6 +17,7 @@ import AlbumCard from "../../CommonComponents/AlbumCard";
 import ProductQuickView from "../../CommonComponents/ProductQuickView";
 import PageContainer from "../../CommonComponents/PageContainer";
 import PageHeader from "../../CommonComponents/PageHeader";
+import { ProductGridSkeleton } from "../../CommonComponents/Skeletons";
 import { StoreContext } from "../../PrivateRouter/StoreContext";
 import { notifyLoginRequired } from "../../PrivateRouter/StoreContext";
 import { useAuth } from "../../PrivateRouter/AuthContext";
@@ -431,12 +432,7 @@ const Albums = () => {
 
           {/* ALBUMS GRID (MATCHING SHOP PRODUCT CARD DESIGN) */}
           {loading ? (
-            <div className="py-24 text-center">
-              <div className="inline-block h-10 w-10 animate-spin rounded-full border-4 border-[#b07838] border-t-transparent" />
-              <p className="mt-3 text-sm font-semibold text-[#777]">
-                Loading handcrafted albums...
-              </p>
-            </div>
+            <ProductGridSkeleton />
           ) : filteredAlbums.length === 0 ? (
             <div className="rounded-3xl border border-[#e7ded2] bg-white py-20 text-center text-sm text-[#777]">
               <Package className="mx-auto h-12 w-12 text-[#ccc]" />

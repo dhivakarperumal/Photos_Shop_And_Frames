@@ -19,7 +19,7 @@ const normalizeImageUrl = (value) => {
   return `${baseUrl}${relativePath}`;
 };
 
-const CategoryTypes = ({ categories }) => {
+const CategoryTypes = ({ categories, loading = false }) => {
   const sliderRef = useRef(null);
 
   const scrollCategories = (direction = 1) => {
@@ -51,7 +51,13 @@ const CategoryTypes = ({ categories }) => {
 
           <div ref={sliderRef} className="overflow-x-auto scrollbar-none">
             <div className="mx-auto flex min-w-max justify-center gap-5 sm:gap-10 md:gap-12">
-              {categoryDefinitions.map(({ key, label, icon: Icon, path }, index) => {
+              {loading ? categoryDefinitions.map(({ key }, index) => (
+                <div key={key} aria-hidden="true" className="flex w-24 shrink-0 flex-col items-center sm:w-32">
+                  <div className={`aspect-square w-full animate-pulse rounded-full border-4 border-white ${index % 2 === 0 ? "bg-[#f4e4d1]" : "bg-[#dfeaf8]"}`} />
+                  <div className="mt-3 h-5 w-3/4 animate-pulse rounded bg-white/20" />
+                  <div className="mt-2 h-3 w-1/2 animate-pulse rounded bg-[#d5a65a]/30" />
+                </div>
+              )) : categoryDefinitions.map(({ key, label, icon: Icon, path }, index) => {
                 const category = categories.find((item) => {
                   const type = String(item.category_type || "").trim().toLowerCase();
                   return (type === key || (key === "album" && type === "albums"))

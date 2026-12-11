@@ -60,6 +60,7 @@ import PhotoAdjustModal, {
 } from "../../CommonComponents/PhotoAdjustModal";
 import PageHeader from "../../CommonComponents/PageHeader";
 import PageContainer from "../../CommonComponents/PageContainer";
+import { DetailPageSkeleton } from "../../CommonComponents/Skeletons";
 import RelatedProducts from "./RelatedProducts";
 
 /**
@@ -1205,14 +1206,7 @@ const ProductDetails = () => {
   };
 
   if (loading) {
-    return (
-      <div className="flex min-h-[70vh] items-center justify-center bg-[#f7f3ed]">
-        <div className="text-center">
-          <div className="inline-block h-10 w-10 animate-spin rounded-full border-4 border-[#b07838] border-t-transparent" />
-          <p className="mt-3 text-sm font-semibold text-[#666]">Loading product details...</p>
-        </div>
-      </div>
-    );
+    return <DetailPageSkeleton />;
   }
 
   if (!product) {

@@ -18,6 +18,7 @@ const Home = () => {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [reviews, setReviews] = useState([]);
+  const [collectionsLoading, setCollectionsLoading] = useState(true);
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
 
@@ -46,6 +47,7 @@ const Home = () => {
       if (productResult.status === "fulfilled") setProducts((productResult.value.data?.data || []).filter((product) => (product.status || "Active") === "Active"));
       if (categoryResult.status === "fulfilled") setCategories(categoryResult.value.data?.data || []);
       if (reviewResult.status === "fulfilled") setReviews(reviewResult.value.data?.data || []);
+      setCollectionsLoading(false);
     };
     loadCollections();
   }, []);
@@ -53,15 +55,15 @@ const Home = () => {
   return (
     <>
       <Hero />
-      <CategoryTypes categories={categories} />
-      <FrameShowcase frames={frames} />
-      <ProductCollection products={products} />
+      <CategoryTypes categories={categories} loading={collectionsLoading} />
+      <FrameShowcase frames={frames} loading={collectionsLoading} />
+      <ProductCollection products={products} loading={collectionsLoading} />
       <AlbumShowcase />
       <PromoBanner />
       <GiftShowcase />
       <LoveCollageBanner />
       <HomeGallery />
-      <ReviewShowcase reviews={reviews} />
+      <ReviewShowcase reviews={reviews} loading={collectionsLoading} />
 
       <section className="bg-white py-8">
         <PageContainer>

@@ -3,8 +3,9 @@ import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import PageContainer from "../../CommonComponents/PageContainer";
 import ProductCard from "../../CommonComponents/ProductCard";
+import { ProductGridSkeleton } from "../../CommonComponents/Skeletons";
 
-const ProductCollection = ({ products }) => {
+const ProductCollection = ({ products, loading = false }) => {
   const [activeFilter, setActiveFilter] = useState("All");
 
   // Get unique product categories
@@ -85,7 +86,14 @@ const ProductCollection = ({ products }) => {
         </div>
 
         {/* Products */}
-        {filteredProducts.length ? (
+        {loading ? (
+          <div className="mt-10">
+            <ProductGridSkeleton
+              count={5}
+              className="grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+            />
+          </div>
+        ) : filteredProducts.length ? (
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {filteredProducts.map((product) => (
               <ProductCard

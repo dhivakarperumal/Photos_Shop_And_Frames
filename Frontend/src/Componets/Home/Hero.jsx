@@ -7,6 +7,7 @@ import React, {
 import { Link } from "react-router-dom";
 import api, { BACKEND_BASE_URL } from "../../api";
 import PageContainer from "../../CommonComponents/PageContainer";
+import { SkeletonBlock } from "../../CommonComponents/Skeletons";
 
 import {
   FiArrowRight,
@@ -313,6 +314,33 @@ const Hero = () => {
 
   const currentBanner =
     heroBanners[currentIndex];
+
+  if (loading && !currentBanner) {
+    return (
+      <section className="overflow-hidden bg-[#f7f4ee] py-6 sm:py-8 md:py-10">
+        <PageContainer>
+          <div
+            role="status"
+            aria-label="Loading hero banner"
+            className="grid items-center gap-8 lg:min-h-[450px] lg:grid-cols-2 lg:gap-10 xl:gap-12"
+          >
+            <div aria-hidden="true" className="space-y-5">
+              <SkeletonBlock className="h-4 w-36" />
+              <SkeletonBlock className="h-12 w-4/5 sm:h-16" />
+              <SkeletonBlock className="h-6 w-3/5" />
+              <SkeletonBlock className="h-4 w-full max-w-lg" />
+              <SkeletonBlock className="h-4 w-4/5 max-w-lg" />
+              <div className="flex gap-3 pt-2">
+                <SkeletonBlock className="h-12 w-36 rounded-full" />
+                <SkeletonBlock className="h-12 w-36 rounded-full" />
+              </div>
+            </div>
+            <SkeletonBlock className="aspect-[4/3] w-full rounded-3xl lg:aspect-[5/4]" />
+          </div>
+        </PageContainer>
+      </section>
+    );
+  }
 
   if (!currentBanner) {
     return null;

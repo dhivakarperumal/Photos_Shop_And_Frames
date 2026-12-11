@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { ImagePlus, Sparkles } from "lucide-react";
 import PageContainer from "../../CommonComponents/PageContainer";
+import { SkeletonBlock } from "../../CommonComponents/Skeletons";
 
 const orientations = ["Portrait", "Landscape", "Square"];
 
-const FrameShowcase = ({ frames }) => {
+const FrameShowcase = ({ frames, loading = false }) => {
   const [selectedOrientation, setSelectedOrientation] = useState("All");
   const visibleFrames = selectedOrientation === "All"
     ? frames
@@ -36,7 +37,15 @@ const FrameShowcase = ({ frames }) => {
       </div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {visibleFrames.length ? visibleFrames.slice(0, 5).map((frame) => (
+        {loading ? Array.from({ length: 5 }, (_, index) => (
+          <article key={index} aria-hidden="true" className="overflow-hidden border border-[#e5dbce] bg-white">
+            <SkeletonBlock className="aspect-[4/3] rounded-none" />
+            <div className="space-y-2 px-3 py-3">
+              <SkeletonBlock className="h-4 w-3/4" />
+              <SkeletonBlock className="h-3 w-1/2" />
+            </div>
+          </article>
+        )) : visibleFrames.length ? visibleFrames.slice(0, 5).map((frame) => (
           <article key={frame.id || frame.uuid || frame.frame_name} className="overflow-hidden border border-[#e5dbce] bg-white">
             <div className="flex aspect-[4/3] items-center justify-center bg-[#e8e0d1] p-5">{frame.frame_image ? <img src={frame.frame_image} alt={frame.frame_name} className="h-full w-full object-contain" /> : <ImagePlus className="h-10 w-10 text-[#b4a993]" />}</div>
             <div className="px-3 py-3"><p className="truncate text-sm font-bold text-[#1d2925]">{frame.frame_name}</p><p className="mt-1 text-[10px] uppercase tracking-[0.16em] text-[#8a8176]">{frame.orientation || "Portrait"}</p></div>

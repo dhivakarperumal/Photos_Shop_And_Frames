@@ -19,6 +19,7 @@ import {
 import api, { API_URL } from "../../api";
 import PageContainer from "../../CommonComponents/PageContainer";
 import PageHeader from "../../CommonComponents/PageHeader";
+import { GalleryGridSkeleton } from "../../CommonComponents/Skeletons";
 
 const categoryIcons = {
   Family: Users,
@@ -250,9 +251,7 @@ const Gallery = () => {
             </div>
           </div>
           {loading ? (
-            <div className="flex justify-center py-24">
-              <Loader2 className="h-8 w-8 animate-spin text-[#ed741d]" />
-            </div>
+            <GalleryGridSkeleton viewMode={viewMode} />
           ) : photos.length === 0 ? (
             <div className="rounded-2xl border border-[#eadfd5] bg-[#faf7f3] py-24 text-center text-sm text-[#647080]">
               No gallery photos available yet.

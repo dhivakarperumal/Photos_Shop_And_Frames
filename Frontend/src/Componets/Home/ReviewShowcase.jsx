@@ -5,6 +5,7 @@ import "swiper/css";
 import "swiper/css/navigation";
 import { API_URL } from "../../api";
 import PageContainer from "../../CommonComponents/PageContainer";
+import { SkeletonBlock } from "../../CommonComponents/Skeletons";
 
 const normalizeAssetUrl = (value) => {
   if (!value) return "";
@@ -15,7 +16,7 @@ const normalizeAssetUrl = (value) => {
   return `${baseUrl}${relativePath}`;
 };
 
-const ReviewShowcase = ({ reviews = [] }) => {
+const ReviewShowcase = ({ reviews = [], loading = false }) => {
   const activeReviews = reviews.filter((review) => review?.status !== "Inactive");
 
   return (
@@ -31,7 +32,26 @@ const ReviewShowcase = ({ reviews = [] }) => {
           </p>
         </div>
 
-        {activeReviews.length ? (
+        {loading ? (
+          <div role="status" aria-label="Loading customer reviews" className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+            {Array.from({ length: 4 }, (_, index) => (
+              <div key={index} aria-hidden="true" className="space-y-5 rounded-[26px] border border-[#eadfce] bg-[#fffdfb] p-6">
+                <div className="flex items-center gap-4">
+                  <SkeletonBlock className="h-16 w-16 shrink-0 rounded-full" />
+                  <div className="flex-1 space-y-2">
+                    <SkeletonBlock className="h-5 w-3/4" />
+                    <SkeletonBlock className="h-4 w-1/2" />
+                  </div>
+                </div>
+                <SkeletonBlock className="h-28 w-full rounded-[22px]" />
+                <div className="flex items-center gap-4 rounded-2xl bg-[#f8f2ec] p-3">
+                  <SkeletonBlock className="h-20 w-20 shrink-0 rounded-xl" />
+                  <SkeletonBlock className="h-5 flex-1" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : activeReviews.length ? (
           <div className="relative w-full">
             <style>
               {`

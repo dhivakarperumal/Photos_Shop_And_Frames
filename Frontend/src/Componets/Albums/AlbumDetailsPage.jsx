@@ -33,6 +33,7 @@ import { StoreContext, notifyLoginRequired } from "../../PrivateRouter/StoreCont
 import { useAuth } from "../../PrivateRouter/AuthContext";
 import PageContainer from "../../CommonComponents/PageContainer";
 import PageHeader from "../../CommonComponents/PageHeader";
+import { DetailPageSkeleton } from "../../CommonComponents/Skeletons";
 import RelatedProducts from "../../CommonComponents/RelatedProducts";
 import toast from "react-hot-toast";
 
@@ -728,16 +729,7 @@ const AlbumDetailsPage = () => {
 
   // Loading State
   if (loading) {
-    return (
-      <main className="min-h-screen bg-[#f7f3ed] py-16">
-        <PageContainer>
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="h-12 w-12 animate-spin rounded-full border-4 border-[#1a3c36] border-t-transparent" />
-            <p className="mt-4 text-sm font-semibold text-[#666]">Loading album details...</p>
-          </div>
-        </PageContainer>
-      </main>
-    );
+    return <DetailPageSkeleton />;
   }
 
   // Error State

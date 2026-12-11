@@ -26,6 +26,7 @@ import ProductCard from "../../CommonComponents/ProductCard";
 import GiftCard from "../../CommonComponents/GiftCard";
 import AlbumCard from "../../CommonComponents/AlbumCard";
 import ProductQuickView from "../../CommonComponents/ProductQuickView";
+import { ProductGridSkeleton } from "../../CommonComponents/Skeletons";
 
 const resolveImageUrl = (value) => {
   if (!value || typeof value !== "string") return "";
@@ -1283,12 +1284,10 @@ const Shop = () => {
           {/* PRODUCT GRID */}
           <section ref={productsTopRef} className="flex-1 w-full min-w-0 scroll-mt-24">
             {loading ? (
-              <div className="flex flex-col items-center justify-center py-28 text-center">
-                <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#b87840] border-t-transparent" />
-                <p className="mt-4 text-sm font-semibold text-[#68736e]">
-                  Loading catalog collection...
-                </p>
-              </div>
+              <ProductGridSkeleton
+                count={8}
+                className="grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 sm:gap-6"
+              />
             ) : filteredItems.length === 0 ? (
               <div className="rounded-3xl border border-[#dfd6ca] bg-white p-12 text-center shadow-xs">
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#f4eee6] text-[#b87840]">

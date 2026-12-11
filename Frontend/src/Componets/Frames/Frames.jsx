@@ -15,6 +15,7 @@ import api from "../../api";
 import PageContainer from "../../CommonComponents/PageContainer";
 import PageHeader from "../../CommonComponents/PageHeader";
 import ProductCard from "../../CommonComponents/ProductCard";
+import { ProductGridSkeleton } from "../../CommonComponents/Skeletons";
 import toast from "react-hot-toast";
 
 const ORIENTATION_CARDS = ["All", "Portrait", "Landscape", "Square"];
@@ -368,12 +369,10 @@ const Frames = () => {
 
           {/* FRAME PRODUCTS GRID */}
           {loading ? (
-            <div className="py-24 text-center">
-              <div className="inline-block h-10 w-10 animate-spin rounded-full border-4 border-[#b87840] border-t-transparent" />
-              <p className="mt-3 text-sm font-semibold text-[#68736e]">
-                Loading frame products...
-              </p>
-            </div>
+            <ProductGridSkeleton
+              count={10}
+              className="grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
+            />
           ) : filteredProducts.length === 0 ? (
             <div className="rounded-3xl border border-[#dfd6ca] bg-white py-20 text-center shadow-xs">
               <Package className="mx-auto h-12 w-12 text-[#b7beb9]" />
