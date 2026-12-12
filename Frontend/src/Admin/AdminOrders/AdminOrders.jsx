@@ -171,14 +171,23 @@ const createOrderPrintHtml = (order) => {
     [order.city, order.state, order.pincode].filter(Boolean).join(", "),
   ].filter(Boolean).join("\n");
   const items = Array.isArray(order.items) ? order.items : [];
+  const orderTotal = `₹${Number(order.total_amount || 0).toLocaleString("en-IN")}`;
+  const shippedAt = order.shipped_at ? new Date(order.shipped_at).toLocaleString("en-IN") : "-";
   const imageMarkup = (source, alt, className) => {
     const resolved = imageUrl(source);
     return resolved
       ? `<img class="${className}" src="${escapePrintHtml(resolved)}" alt="${escapePrintHtml(alt)}" />`
       : "";
   };
-  const fieldsMarkup = (fields) => fields
-    .map(([label, value]) => `<div class="field"><span>${escapePrintHtml(label)}</span><strong>${escapePrintHtml(value || "-")}</strong></div>`)
+  const summaryMarkup = [
+    ["Payment method", order.payment_method],
+    ["Payment status", order.payment_status],
+    ["Courier", order.courier_name],
+    ["Docket number", order.docket_number],
+    ["Shipped on", shippedAt],
+    ["Order total", orderTotal],
+  ]
+    .map(([label, value]) => `<div class="summary-cell"><span>${escapePrintHtml(label)}</span><strong>${escapePrintHtml(value || "-")}</strong></div>`)
     .join("");
 
   const itemsMarkup = items.map((item, index) => {
@@ -235,12 +244,16 @@ const createOrderPrintHtml = (order) => {
           .order-id { font-size: 13pt; font-weight: 700; }
           .status { display: inline-block; margin-top: 5px; border: 1px solid #777; border-radius: 3px; padding: 2px 8px; color: #222; font-size: 8pt; font-weight: 700; }
           .section-title { margin: 14px 0 7px; padding-bottom: 4px; border-bottom: 1px solid #888; color: #222; font-size: 9pt; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; break-after: avoid; }
-          .details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-          .detail-card { border: 1px solid #aaa; border-radius: 2px; padding: 8px 10px; break-inside: avoid; }
-          .detail-card h3 { margin-bottom: 5px; color: #222; font-size: 9.5pt; }
-          .field { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
-          .field span, .muted { color: #555; }
-          .field strong { overflow-wrap: anywhere; text-align: right; }
+          .address-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+          .address-card { border: 1px solid #999; padding: 9px 11px; break-inside: avoid; }
+          .address-card h3 { margin-bottom: 5px; color: #444; font-size: 8pt; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+          .address-card strong { display: block; margin-bottom: 3px; font-size: 10pt; }
+          .address-card p { color: #444; overflow-wrap: anywhere; }
+          .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #888; border-bottom: 1px solid #888; }
+          .summary-cell { min-width: 0; padding: 6px 7px; border-bottom: 1px solid #ccc; }
+          .summary-cell span { display: block; color: #555; font-size: 7pt; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+          .summary-cell strong { display: block; margin-top: 2px; overflow-wrap: anywhere; font-size: 8.5pt; }
+          .muted { color: #555; }
           .address { white-space: pre-line; overflow-wrap: anywhere; }
           .item-card { margin-top: 8px; border-top: 1px solid #999; padding: 9px 0; }
           .item-summary { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; gap: 9px; break-inside: avoid; }
@@ -272,8 +285,8 @@ const createOrderPrintHtml = (order) => {
             body { width: auto; max-width: none; min-height: 0; margin: 0; padding: 0; background: white; box-shadow: none; }
             .document { min-height: 0; padding: 0; background: white; }
             .print-button { display: none !important; }
-            .header, .details-grid, .detail-card, .item-summary, .photo-card, .note { break-inside: avoid; }
-            .detail-card, .photo-card { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+            .header, .address-grid, .address-card, .summary-grid, .item-summary, .photo-card, .note { break-inside: avoid; }
+            .address-card, .photo-card { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
           }
         </style>
       </head>
@@ -284,25 +297,24 @@ const createOrderPrintHtml = (order) => {
             <div><div class="brand">Q Frames</div><p class="subtitle">Order details and fulfillment sheet</p></div>
             <div class="order-meta"><div class="order-id">Order ${orderId}</div><div class="status">${escapePrintHtml(statusName(order.order_status) || "Pending")}</div><p class="subtitle">Placed ${escapePrintHtml(orderDate)}</p></div>
           </header>
-          <h2 class="section-title">Customer and fulfillment details</h2>
-          <div class="details-grid">
-            <section class="detail-card"><h3>From address</h3><div class="address">Q Frames\n123, MG Road,\nCoimbatore, Tamil Nadu\nPhone: +91 98765 43210</div></section>
-            <section class="detail-card"><h3>Customer</h3>${fieldsMarkup([
-              ["Name", order.customer_name],
-              ["Phone", order.customer_phone],
-              ["Email", order.customer_email],
-            ])}</section>
-            <section class="detail-card"><h3>Delivery address</h3><div class="address">${escapePrintHtml(address || "Address not provided")}</div></section>
-            <section class="detail-card"><h3>Payment</h3>${fieldsMarkup([
-              ["Method", order.payment_method],
-              ["Payment status", order.payment_status],
-              ["Order total", `₹${Number(order.total_amount || 0).toLocaleString("en-IN")}`],
-            ])}</section>
-            <section class="detail-card"><h3>Shipping</h3>${fieldsMarkup([
-              ["Courier", order.courier_name],
-              ["Docket number", order.docket_number],
-              ["Shipped", order.shipped_at ? new Date(order.shipped_at).toLocaleString("en-IN") : "-"],
-            ])}</section>
+          <h2 class="section-title">Shipping addresses</h2>
+          <div class="address-grid">
+            <section class="address-card">
+              <h3>From</h3>
+              <strong>Q Frames</strong>
+              <p class="address">123, MG Road,\nCoimbatore, Tamil Nadu\nPhone: +91 98765 43210</p>
+            </section>
+            <section class="address-card">
+              <h3>Ship to</h3>
+              <strong>${escapePrintHtml(order.customer_name || "Customer")}</strong>
+              <p>${escapePrintHtml(`Phone: ${order.customer_phone || "-"}`)}</p>
+              ${order.customer_email ? `<p>${escapePrintHtml(`Email: ${order.customer_email}`)}</p>` : ""}
+              <p class="address">${escapePrintHtml(address || "Address not provided")}</p>
+            </section>
+          </div>
+          <h2 class="section-title">Order, payment and delivery</h2>
+          <div class="summary-grid">
+            ${summaryMarkup}
           </div>
           <h2 class="section-title">Ordered items (${items.length})</h2>
           ${itemsMarkup || '<p class="muted">No item details available for this order.</p>'}
