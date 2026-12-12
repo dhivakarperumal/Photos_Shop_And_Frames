@@ -156,8 +156,8 @@ const AdminProfile = () => {
               <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Your profile</h1>
               <p className="mt-2 max-w-lg text-sm leading-6 text-[#d7e4df]">Keep your administrator details current and easy to recognize.</p>
             </div>
-            <div className="flex w-fit shrink-0 items-center gap-4 rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur-sm">
-              <div className="flex items-center gap-3">
+            <div className="flex w-fit shrink-0 items-center gap-3">
+              <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 backdrop-blur-sm">
                 <BadgeCheck className="h-5 w-5 text-[#e5c875]" />
                 <div>
                   <p className="text-xs font-bold">Verified account</p>
