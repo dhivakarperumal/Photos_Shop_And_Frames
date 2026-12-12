@@ -352,7 +352,11 @@ const AdminReviews = () => {
     if (!file) return;
 
     if (!localStorage.getItem("token")?.trim()) {
-      toast.error("Please sign in before uploading a review photo.");
+      toast.error(
+        user
+          ? "Your sign-in token is missing. Please sign in again before uploading."
+          : "Please sign in before uploading a review photo."
+      );
       return;
     }
 

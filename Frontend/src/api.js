@@ -88,12 +88,16 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      // Token might have expired or user not authenticated
-      console.error("[API] 401 Unauthorized - Clearing stored token");
+    const responseMessage = String(error.response?.data?.message || "").toLowerCase();
+    const sessionExpired =
+      responseMessage.includes("session has expired") ||
+      responseMessage.includes("token has expired") ||
+      responseMessage.includes("invalid token");
+
+    if (error.response?.status === 401 && sessionExpired) {
+      console.error("[API] Authentication token expired - Clearing stored token");
       localStorage.removeItem("token");
       localStorage.removeItem("user");
-      // Optionally redirect to login - you can implement this based on your routing
     }
     return Promise.reject(error);
   }
