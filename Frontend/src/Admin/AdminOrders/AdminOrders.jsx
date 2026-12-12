@@ -166,6 +166,7 @@ const createOrderPrintHtml = (order) => {
   const orderDate = order.created_at
     ? new Date(order.created_at).toLocaleString("en-IN")
     : "-";
+  const logoUrl = new URL("/images/logo.png", window.location.origin).href;
   const address = [
     order.shipping_address,
     [order.city, order.state, order.pincode].filter(Boolean).join(", "),
@@ -237,27 +238,29 @@ const createOrderPrintHtml = (order) => {
           body { margin: 0; color: #171717; font: 10pt/1.45 Arial, sans-serif; }
           h1, h2, h3, h4, p, figure { margin: 0; }
           .document { width: 100%; }
-          .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid #222; padding-bottom: 10px; margin-bottom: 12px; }
+          .header { display: flex; justify-content: space-between; align-items: center; gap: 16px; border-bottom: 2px solid #e4e0da; padding-bottom: 10px; margin-bottom: 12px; }
+          .brand-block { display: flex; align-items: center; gap: 10px; }
+          .brand-logo { width: 44px; height: 44px; object-fit: contain; }
           .brand { color: #111; font-size: 20pt; font-weight: 800; }
           .subtitle { margin-top: 3px; color: #555; font-size: 9pt; }
           .order-meta { text-align: right; }
           .order-id { font-size: 13pt; font-weight: 700; }
-          .status { display: inline-block; margin-top: 5px; border: 1px solid #777; border-radius: 3px; padding: 2px 8px; color: #222; font-size: 8pt; font-weight: 700; }
-          .section-title { margin: 14px 0 7px; padding-bottom: 4px; border-bottom: 1px solid #888; color: #222; font-size: 9pt; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; break-after: avoid; }
+          .status { display: inline-block; margin-top: 5px; border: 1px solid #e2ded8; border-radius: 3px; padding: 2px 8px; color: #222; font-size: 8pt; font-weight: 700; }
+          .section-title { margin: 14px 0 7px; padding-bottom: 4px; border-bottom: 1px solid #e5e1db; color: #222; font-size: 9pt; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; break-after: avoid; }
           .address-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-          .address-card { border: 1px solid #999; padding: 9px 11px; break-inside: avoid; }
+          .address-card { border: 1px solid #ddd8d1; padding: 9px 11px; break-inside: avoid; }
           .address-card h3 { margin-bottom: 5px; color: #444; font-size: 8pt; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
           .address-card strong { display: block; margin-bottom: 3px; font-size: 10pt; }
           .address-card p { color: #444; overflow-wrap: anywhere; }
-          .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #888; border-bottom: 1px solid #888; }
-          .summary-cell { min-width: 0; padding: 6px 7px; border-bottom: 1px solid #ccc; }
+          .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #e5e1db; border-bottom: 1px solid #e5e1db; }
+          .summary-cell { min-width: 0; padding: 6px 7px; border-bottom: 1px solid #eeeae4; }
           .summary-cell span { display: block; color: #555; font-size: 7pt; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
           .summary-cell strong { display: block; margin-top: 2px; overflow-wrap: anywhere; font-size: 8.5pt; }
           .muted { color: #555; }
           .address { white-space: pre-line; overflow-wrap: anywhere; }
-          .item-card { margin-top: 8px; border-top: 1px solid #999; padding: 9px 0; }
+          .item-card { margin-top: 8px; border-top: 1px solid #e5e1db; padding: 9px 0; }
           .item-summary { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; gap: 9px; break-inside: avoid; }
-          .product-image, .image-placeholder { width: 54px; height: 54px; border: 1px solid #aaa; border-radius: 2px; object-fit: contain; background: #fff; }
+          .product-image, .image-placeholder { width: 54px; height: 54px; border: 1px solid #e5e1db; border-radius: 2px; object-fit: contain; background: #fff; }
           .image-placeholder { display: grid; place-items: center; color: #555; font-size: 7pt; }
           .item-description { min-width: 0; }
           .eyebrow { color: #444; font-size: 7.5pt; font-weight: 700; text-transform: uppercase; }
@@ -266,16 +269,16 @@ const createOrderPrintHtml = (order) => {
           .line-total { text-align: right; white-space: nowrap; }
           .line-total span { display: block; color: #555; font-size: 8pt; }
           .line-total strong { color: #111; font-size: 10pt; }
-          .whole-frame, .customization, .uploaded-photos { margin-top: 8px; padding-top: 7px; border-top: 1px solid #bbb; }
+          .whole-frame, .customization, .uploaded-photos { margin-top: 8px; padding-top: 7px; border-top: 1px solid #eae6e0; }
           .whole-frame h4, .customization h4, .uploaded-photos h4 { margin-bottom: 5px; color: #222; font-size: 8.5pt; break-after: avoid; }
           .whole-frame-image { display: block; max-width: 100%; max-height: 170px; margin: 0 auto; object-fit: contain; }
           .customization p { margin-top: 3px; overflow-wrap: anywhere; }
           .photo-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-          .photo-card { min-width: 0; border: 1px solid #bbb; border-radius: 2px; padding: 4px; text-align: center; break-inside: avoid; }
+          .photo-card { min-width: 0; border: 1px solid #e5e1db; border-radius: 2px; padding: 4px; text-align: center; break-inside: avoid; }
           .customer-photo { display: block; width: 100%; height: 76px; object-fit: contain; background: #fff; }
           figcaption { margin-top: 3px; overflow-wrap: anywhere; color: #444; font-size: 7.5pt; }
           .muted { margin-top: 7px; font-size: 8pt; }
-          .note { margin-top: 10px; border: 1px solid #aaa; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; }
+          .note { margin-top: 10px; border: 1px solid #e5e1db; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; }
           @media screen {
             body { max-width: 210mm; min-height: 297mm; margin: 24px auto; background: #e8e8e8; box-shadow: 0 2px 16px #0002; }
             .document { min-height: 297mm; padding: 12mm; background: white; }
@@ -294,7 +297,10 @@ const createOrderPrintHtml = (order) => {
         <button class="print-button" type="button" onclick="window.print()">Print order</button>
         <main class="document">
           <header class="header">
-            <div><div class="brand">Q Frames</div><p class="subtitle">Order details and fulfillment sheet</p></div>
+            <div class="brand-block">
+              <img class="brand-logo" src="${escapePrintHtml(logoUrl)}" alt="Q Frames logo" />
+              <div><div class="brand">Q Frames</div><p class="subtitle">Order details and fulfillment sheet</p></div>
+            </div>
             <div class="order-meta"><div class="order-id">Order ${orderId}</div><div class="status">${escapePrintHtml(statusName(order.order_status) || "Pending")}</div><p class="subtitle">Placed ${escapePrintHtml(orderDate)}</p></div>
           </header>
           <h2 class="section-title">Shipping addresses</h2>
