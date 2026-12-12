@@ -213,7 +213,6 @@ export const StoreProvider = ({ children }) => {
             });
             toast.success("Added to cart!");
             await fetchCart();
-            openCart();
             return true;
         } catch (err) {
             console.error("Add to cart error:", err);
