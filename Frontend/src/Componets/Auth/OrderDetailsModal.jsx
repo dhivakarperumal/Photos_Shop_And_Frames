@@ -349,21 +349,21 @@ const OrderDetailsModal = ({ order: initialOrder, orderId, isOpen, onClose }) =>
             {/* 1. ORDER PROGRESS TRACKER */}
             {!isCancelled ? (
               <div className="rounded-xl border border-[#eee8df] bg-[#faf8f5] p-5">
-                <div className="mb-4 flex items-center justify-between">
+                <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-[#b87840] flex items-center gap-1.5">
                     <Truck size={14} /> Order Journey
                   </h4>
                   {currentOrder.courier_name && (
-                    <span className="text-xs font-medium text-[#4a5550]">
+                    <span className="min-w-0 break-words text-xs font-medium text-[#4a5550] sm:text-right">
                       Via <strong>{currentOrder.courier_name}</strong>
                       {currentOrder.docket_number && (
-                        <> (Docket: <code className="bg-white px-1.5 py-0.5 rounded border text-[#1b2925]">{currentOrder.docket_number}</code>)</>
+                        <> (Docket: <code className="break-all rounded border bg-white px-1.5 py-0.5 text-[#1b2925]">{currentOrder.docket_number}</code>)</>
                       )}
                     </span>
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
                   {trackingSteps.map((step, idx) => {
                     const isCompleted = idx <= statusInfo.stepIndex;
                     const isCurrent = idx === statusInfo.stepIndex;
@@ -371,39 +371,39 @@ const OrderDetailsModal = ({ order: initialOrder, orderId, isOpen, onClose }) =>
                     return (
                       <div
                         key={step.title}
-                        className={`relative rounded-lg p-3 transition-all ${
+                        className={`flex min-w-0 items-start gap-2.5 rounded-xl p-3 transition-all ${
                           isCurrent
-                            ? "bg-white border-2 border-[#b87840] shadow-xs"
+                            ? "border-2 border-[#b87840] bg-white shadow-sm"
                             : isCompleted
-                            ? "bg-white border border-[#c3e6d1]"
-                            : "bg-[#f4efe8]/50 border border-transparent opacity-60"
+                            ? "border border-[#c3e6d1] bg-white"
+                            : "border border-transparent bg-[#f4efe8]/50 opacity-70"
                         }`}
                       >
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
-                              isCompleted
-                                ? "bg-[#28724a] text-white"
-                                : "bg-[#ddd6ce] text-[#68736e]"
-                            }`}
-                          >
-                            {isCompleted ? <CheckCircle2 size={12} /> : idx + 1}
-                          </span>
-                          <span
-                            className={`text-xs font-semibold ${
+                        <span
+                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
+                            isCompleted
+                              ? "bg-[#28724a] text-white"
+                              : "bg-[#ddd6ce] text-[#68736e]"
+                          }`}
+                        >
+                          {isCompleted ? <CheckCircle2 size={12} /> : idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <p
+                            className={`break-words text-xs font-semibold leading-4 ${
                               isCurrent
                                 ? "text-[#b87840]"
                                 : isCompleted
                                 ? "text-[#1b2925]"
-                                : "text-[#87908b]"
+                                : "text-[#68736e]"
                             }`}
                           >
                             {step.title}
-                          </span>
+                          </p>
+                          <p className="mt-1 break-words text-[11px] leading-4 text-[#7b8580]">
+                            {step.desc}
+                          </p>
                         </div>
-                        <p className="mt-1 text-[11px] text-[#7b8580] truncate">
-                          {step.desc}
-                        </p>
                       </div>
                     );
                   })}
