@@ -103,6 +103,205 @@ const productPhotoEntries = (value) => {
     .filter(([, photo]) => photo);
 };
 
+const escapePrintHtml = (value) =>
+  String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character]);
+
+const getPrintableCustomization = (value) => {
+  let parsed = value;
+  if (typeof parsed === "string") {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      const trimmed = parsed.trim();
+      const isPhoto = /^(https?:\/\/|\/|data:|blob:)/i.test(trimmed) ||
+        /\.(jpe?g|png|webp|gif|svg)(\?.*)?$/i.test(trimmed);
+      return isPhoto
+        ? { photos: [["Photo 1", imageUrl(trimmed)]], textDetails: [] }
+        : { photos: [], textDetails: [] };
+    }
+  }
+
+  const photos = [];
+  const textDetails = [];
+  const addEntry = (label, entry) => {
+    const source = typeof entry === "string"
+      ? entry
+      : entry?.url || entry?.image || entry?.src || entry?.preview || "";
+    const isPhoto = Boolean(source) && (
+      /^(https?:\/\/|\/|data:|blob:)/i.test(source) ||
+      /\.(jpe?g|png|webp|gif|svg)(\?.*)?$/i.test(source)
+    );
+
+    if (isPhoto) {
+      photos.push([label, imageUrl(source)]);
+    } else if (typeof entry === "string" && entry.trim()) {
+      textDetails.push([label, entry]);
+    } else if (entry && typeof entry.text === "string" && entry.text.trim()) {
+      textDetails.push([label, entry.text]);
+    }
+  };
+
+  if (Array.isArray(parsed)) {
+    parsed.forEach((entry, index) => {
+      addEntry(entry?.label || entry?.name || `Photo ${index + 1}`, entry);
+    });
+  } else if (parsed && typeof parsed === "object") {
+    Object.entries(parsed).forEach(([key, entry]) => {
+      const label = key.replace(/[_-]/g, " ").replace(/([A-Z])/g, " $1").trim();
+      addEntry(label || "Customization", entry);
+    });
+  }
+
+  return { photos, textDetails };
+};
+
+const createOrderPrintHtml = (order) => {
+  const orderId = escapePrintHtml(order.order_id || order.id || "-");
+  const orderDate = order.created_at
+    ? new Date(order.created_at).toLocaleString("en-IN")
+    : "-";
+  const address = [
+    order.shipping_address,
+    [order.city, order.state, order.pincode].filter(Boolean).join(", "),
+  ].filter(Boolean).join("\n");
+  const items = Array.isArray(order.items) ? order.items : [];
+  const imageMarkup = (source, alt, className) => {
+    const resolved = imageUrl(source);
+    return resolved
+      ? `<img class="${className}" src="${escapePrintHtml(resolved)}" alt="${escapePrintHtml(alt)}" />`
+      : "";
+  };
+  const fieldsMarkup = (fields) => fields
+    .map(([label, value]) => `<div class="field"><span>${escapePrintHtml(label)}</span><strong>${escapePrintHtml(value || "-")}</strong></div>`)
+    .join("");
+
+  const itemsMarkup = items.map((item, index) => {
+    const { photos, textDetails } = getPrintableCustomization(item.slot_photos);
+    const mainImage = item.product_image || item.frame_image || item.image;
+    const wholeFrame = item.whole_frame_image || item.customized_preview_image;
+    const quantity = Number(item.quantity || 1);
+    const unitPrice = Number(item.price || 0);
+    const lineTotal = Number(item.total_price ?? unitPrice * quantity);
+    const customizationMarkup = textDetails.length
+      ? `<div class="customization"><h4>Personalization</h4>${textDetails.map(([label, text]) => `<p><strong>${escapePrintHtml(label)}:</strong> ${escapePrintHtml(text)}</p>`).join("")}</div>`
+      : "";
+    const photosMarkup = photos.length
+      ? `<div class="uploaded-photos"><h4>Customer Uploaded Photos (${photos.length})</h4><div class="photo-grid">${photos.map(([label, src]) => `<figure class="photo-card">${imageMarkup(src, label, "customer-photo")}<figcaption>${escapePrintHtml(label)}</figcaption></figure>`).join("")}</div></div>`
+      : `<p class="muted">No individual customer photos attached.</p>`;
+    const wholeFrameMarkup = wholeFrame
+      ? `<div class="whole-frame"><h4>Final Assembled Frame</h4>${imageMarkup(wholeFrame, "Final assembled frame", "whole-frame-image")}</div>`
+      : "";
+
+    return `
+      <article class="item-card">
+        <div class="item-summary">
+          ${imageMarkup(mainImage, item.product_name || "Product", "product-image") || '<div class="image-placeholder">No image</div>'}
+          <div class="item-description">
+            <p class="eyebrow">${escapePrintHtml(item.category || "Product")}</p>
+            <h3>${escapePrintHtml(item.product_name || `Order item ${index + 1}`)}</h3>
+            <p>Size: <strong>${escapePrintHtml(item.size || "Standard")}</strong> · Quantity: <strong>${quantity}</strong></p>
+            <p>Unit price: <strong>₹${unitPrice.toLocaleString("en-IN")}</strong></p>
+          </div>
+          <div class="line-total"><span>Line total</span><strong>₹${lineTotal.toLocaleString("en-IN")}</strong></div>
+        </div>
+        ${wholeFrameMarkup}
+        ${customizationMarkup}
+        ${photosMarkup}
+      </article>
+    `;
+  }).join("");
+
+  return `<!doctype html>
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <title>Order ${orderId} - Q Frames</title>
+        <style>
+          @page { size: A4; margin: 12mm; }
+          * { box-sizing: border-box; }
+          body { margin: 0; color: #23312c; font: 10pt/1.45 Arial, sans-serif; }
+          h1, h2, h3, h4, p, figure { margin: 0; }
+          .document { width: 100%; }
+          .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid #1a3c36; padding-bottom: 12px; margin-bottom: 16px; }
+          .brand { color: #1a3c36; font-size: 21pt; font-weight: 800; }
+          .subtitle { margin-top: 3px; color: #68736e; font-size: 9pt; }
+          .order-meta { text-align: right; }
+          .order-id { font-size: 13pt; font-weight: 700; }
+          .status { display: inline-block; margin-top: 5px; border: 1px solid #c3e6d1; border-radius: 20px; padding: 2px 9px; color: #1e6f43; font-size: 8pt; font-weight: 700; }
+          .section-title { margin: 17px 0 8px; color: #8b5e2b; font-size: 9pt; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+          .details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+          .detail-card { border: 1px solid #ddd6ce; border-radius: 7px; padding: 10px 12px; break-inside: avoid; }
+          .detail-card h3 { margin-bottom: 7px; color: #1a3c36; font-size: 10pt; }
+          .field { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+          .field span, .muted { color: #68736e; }
+          .field strong { overflow-wrap: anywhere; text-align: right; }
+          .address { white-space: pre-line; overflow-wrap: anywhere; }
+          .item-card { margin-top: 9px; border: 1px solid #ddd6ce; border-radius: 8px; padding: 11px; }
+          .item-summary { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+          .product-image, .image-placeholder { width: 58px; height: 58px; border: 1px solid #e8dfd2; border-radius: 5px; object-fit: contain; background: #faf8f5; }
+          .image-placeholder { display: grid; place-items: center; color: #68736e; font-size: 7pt; }
+          .item-description { min-width: 0; }
+          .eyebrow { color: #8b5e2b; font-size: 7.5pt; font-weight: 700; text-transform: uppercase; }
+          .item-description h3 { margin: 2px 0 3px; font-size: 11pt; overflow-wrap: anywhere; }
+          .item-description p { color: #68736e; font-size: 8.5pt; }
+          .line-total { text-align: right; white-space: nowrap; }
+          .line-total span { display: block; color: #68736e; font-size: 8pt; }
+          .line-total strong { color: #1a3c36; font-size: 10pt; }
+          .whole-frame, .customization, .uploaded-photos { margin-top: 10px; padding-top: 9px; border-top: 1px solid #eee8df; }
+          .whole-frame h4, .customization h4, .uploaded-photos h4 { margin-bottom: 6px; color: #1a3c36; font-size: 8.5pt; }
+          .whole-frame-image { display: block; max-width: 100%; max-height: 210px; margin: 0 auto; object-fit: contain; }
+          .customization p { margin-top: 3px; overflow-wrap: anywhere; }
+          .photo-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+          .photo-card { min-width: 0; border: 1px solid #e8dfd2; border-radius: 5px; padding: 4px; text-align: center; break-inside: avoid; }
+          .customer-photo { display: block; width: 100%; height: 88px; object-fit: contain; background: #faf8f5; }
+          figcaption { margin-top: 3px; overflow-wrap: anywhere; color: #68736e; font-size: 7.5pt; }
+          .muted { margin-top: 8px; font-size: 8pt; }
+          .note { margin-top: 12px; border-left: 3px solid #b87840; padding: 8px 10px; background: #faf8f5; white-space: pre-wrap; overflow-wrap: anywhere; }
+          @media screen { body { max-width: 900px; margin: 24px auto; padding: 20px; } .print-button { margin-bottom: 14px; padding: 8px 13px; border: 0; border-radius: 5px; background: #1a3c36; color: white; font-weight: 700; cursor: pointer; } }
+          @media print { .print-button { display: none; } .detail-card, .photo-card { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+        </style>
+      </head>
+      <body>
+        <button class="print-button" type="button" onclick="window.print()">Print order</button>
+        <main class="document">
+          <header class="header">
+            <div><div class="brand">Q Frames</div><p class="subtitle">Order details and fulfillment sheet</p></div>
+            <div class="order-meta"><div class="order-id">Order ${orderId}</div><div class="status">${escapePrintHtml(statusName(order.order_status) || "Pending")}</div><p class="subtitle">Placed ${escapePrintHtml(orderDate)}</p></div>
+          </header>
+          <h2 class="section-title">Customer and fulfillment details</h2>
+          <div class="details-grid">
+            <section class="detail-card"><h3>From address</h3><div class="address">Q Frames\n123, MG Road,\nCoimbatore, Tamil Nadu\nPhone: +91 98765 43210</div></section>
+            <section class="detail-card"><h3>Customer</h3>${fieldsMarkup([
+              ["Name", order.customer_name],
+              ["Phone", order.customer_phone],
+              ["Email", order.customer_email],
+            ])}</section>
+            <section class="detail-card"><h3>Delivery address</h3><div class="address">${escapePrintHtml(address || "Address not provided")}</div></section>
+            <section class="detail-card"><h3>Payment</h3>${fieldsMarkup([
+              ["Method", order.payment_method],
+              ["Payment status", order.payment_status],
+              ["Order total", `₹${Number(order.total_amount || 0).toLocaleString("en-IN")}`],
+            ])}</section>
+            <section class="detail-card"><h3>Shipping</h3>${fieldsMarkup([
+              ["Courier", order.courier_name],
+              ["Docket number", order.docket_number],
+              ["Shipped", order.shipped_at ? new Date(order.shipped_at).toLocaleString("en-IN") : "-"],
+            ])}</section>
+          </div>
+          <h2 class="section-title">Ordered items (${items.length})</h2>
+          ${itemsMarkup || '<p class="muted">No item details available for this order.</p>'}
+          ${order.notes ? `<div class="note"><strong>Order note:</strong> ${escapePrintHtml(order.notes)}</div>` : ""}
+        </main>
+      </body>
+    </html>`;
+};
+
 const enquiryImages = (value) => {
   if (Array.isArray(value)) return value.filter(Boolean);
   if (typeof value !== "string") return [];
@@ -165,7 +364,6 @@ const AdminOrders = ({ defaultStatus = "All", allowedStatuses = null, showNewOrd
   const [activeStatus, setActiveStatus] = useState(defaultStatus);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedOrder, setSelectedOrder] = useState(null);
-  const [printAddressOrder, setPrintAddressOrder] = useState(null);
   const [selectedEnquiry, setSelectedEnquiry] = useState(null);
   const [viewEnquiryProduct, setViewEnquiryProduct] = useState(null);
   const [editingEnquiryId, setEditingEnquiryId] = useState(null);
@@ -254,19 +452,6 @@ const AdminOrders = ({ defaultStatus = "All", allowedStatuses = null, showNewOrd
   useEffect(() => {
     fetchOrders();
   }, [activeStatus, allowedStatuses, todayOnly]);
-
-  useEffect(() => {
-    if (!printAddressOrder) return undefined;
-
-    const finishPrinting = () => setPrintAddressOrder(null);
-    window.addEventListener("afterprint", finishPrinting);
-    const printTimer = window.setTimeout(() => window.print(), 100);
-
-    return () => {
-      window.clearTimeout(printTimer);
-      window.removeEventListener("afterprint", finishPrinting);
-    };
-  }, [printAddressOrder]);
 
   useEffect(() => {
     if (!showNewOrderButton) return;
@@ -631,9 +816,53 @@ const AdminOrders = ({ defaultStatus = "All", allowedStatuses = null, showNewOrd
     printWindow.document.close();
   };
 
-  const handlePrintAddress = (orderDetails) => {
-    if (!orderDetails) return;
-    setPrintAddressOrder(orderDetails);
+  const handlePrintOrder = async (orderDetails) => {
+    const orderId = orderDetails?.order_id || orderDetails?.id;
+    if (!orderId) {
+      toast.error("Unable to print: order ID is missing.");
+      return;
+    }
+
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      toast.error("Popup blocked. Please allow popups to print order details.");
+      return;
+    }
+
+    printWindow.document.write("<p style='font:14px Arial,sans-serif;padding:24px'>Preparing order details...</p>");
+    printWindow.document.close();
+
+    try {
+      const response = await api.get(`/orders/${encodeURIComponent(orderId)}`);
+      const order = response.data?.data;
+      if (!response.data?.success || !order) {
+        throw new Error(response.data?.message || "Could not load complete order details.");
+      }
+      if (printWindow.closed) return;
+
+      printWindow.document.open();
+      printWindow.document.write(createOrderPrintHtml(order));
+      printWindow.document.close();
+
+      const imageLoads = Array.from(printWindow.document.images).map((image) =>
+        image.complete
+          ? Promise.resolve()
+          : new Promise((resolve) => {
+              image.addEventListener("load", resolve, { once: true });
+              image.addEventListener("error", resolve, { once: true });
+            })
+      );
+      await Promise.all(imageLoads);
+      if (printWindow.closed) return;
+
+      printWindow.addEventListener("afterprint", () => printWindow.close(), { once: true });
+      printWindow.focus();
+      printWindow.print();
+    } catch (error) {
+      console.error("Print order error:", error);
+      printWindow.close();
+      toast.error(error.response?.data?.message || error.message || "Failed to prepare order details for printing.");
+    }
   };
 
   const handleViewOrder = async (orderId) => {
@@ -1089,9 +1318,9 @@ const AdminOrders = ({ defaultStatus = "All", allowedStatuses = null, showNewOrd
                         <td className="px-4 py-4">
                           <button
                             type="button"
-                            onClick={() => handlePrintAddress(order)}
+                            onClick={() => handlePrintOrder(order)}
                             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#1a3c36] bg-white px-2.5 text-xs font-bold text-[#1a3c36] hover:bg-[#eef5f3]"
-                            title="Print customer and shop address"
+                            title="Print full order details"
                           >
                             <Printer className="h-3.5 w-3.5" /> Print
                           </button>
@@ -1173,36 +1402,6 @@ const AdminOrders = ({ defaultStatus = "All", allowedStatuses = null, showNewOrd
         </div>
         )}
       </div>
-
-      {printAddressOrder && (
-        <>
-          <style>{`@page { size: A4; margin: 18mm; } @media print { body > #root > * { visibility: hidden !important; } #print-address-document, #print-address-document * { visibility: visible !important; } #print-address-document { display: block !important; position: absolute; left: 0; top: 0; width: 100%; } }`}</style>
-          <div id="print-address-document" className="hidden bg-white text-[#1a1a1a]">
-            <div className="border-b-2 border-[#1a3c36] pb-3 mb-7">
-              <div className="text-2xl font-extrabold text-[#1a3c36]">Q Frames</div>
-              <div className="mt-1 text-xs text-[#666]">Order: {printAddressOrder.order_id || "-"}</div>
-            </div>
-            <div className="grid grid-cols-2 gap-6">
-              <section className="min-h-40 rounded-lg border border-[#d8d8d8] p-5">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#8b5e2b]">From Address</div>
-                <h2 className="my-2.5 text-lg font-bold text-[#1a3c36]">Q Frames</h2>
-                <p className="whitespace-pre-line text-sm leading-relaxed">{`123, MG Road,\nCoimbatore, Tamil Nadu\nPhone: +91 98765 43210`}</p>
-              </section>
-              <section className="min-h-40 rounded-lg border border-[#d8d8d8] p-5">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#8b5e2b]">To Address</div>
-                <h2 className="my-2.5 text-lg font-bold text-[#1a3c36]">{printAddressOrder.customer_name || "Customer"}</h2>
-                <p className="whitespace-pre-line text-sm leading-relaxed">{[
-                  printAddressOrder.shipping_address,
-                  [printAddressOrder.city, printAddressOrder.state, printAddressOrder.pincode].filter(Boolean).join(", "),
-                  `Phone: ${printAddressOrder.customer_phone || "-"}`,
-                  printAddressOrder.customer_email ? `Email: ${printAddressOrder.customer_email}` : "",
-                ].filter(Boolean).join("\n") || "Address not provided"}</p>
-              </section>
-            </div>
-            <p className="mt-8 text-[11px] text-[#666]">Please handle this order with care.</p>
-          </div>
-        </>
-      )}
 
       {selectedEnquiry && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="enquiry-details-title" onMouseDown={(event) => event.target === event.currentTarget && setSelectedEnquiry(null)}>
@@ -1524,10 +1723,10 @@ const AdminOrders = ({ defaultStatus = "All", allowedStatuses = null, showNewOrd
             <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-[#f0e8dc] pt-4">
               <button
                 type="button"
-                onClick={() => handlePrintAddress(selectedOrder)}
+                onClick={() => handlePrintOrder(selectedOrder)}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-[#1a3c36] bg-white px-4 py-2.5 text-xs font-bold text-[#1a3c36] shadow hover:bg-[#f4efe8]"
               >
-                <Printer className="h-3.5 w-3.5" /> Print Address
+                <Printer className="h-3.5 w-3.5" /> Print Full Order
               </button>
               <button
                 type="button"
