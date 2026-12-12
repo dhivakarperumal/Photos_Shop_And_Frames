@@ -67,7 +67,12 @@ const GalleryManagement = () => {
 
   // Derived Stats
   const totalAlbums = albums.length;
-  const totalPhotos = albums.reduce((acc, curr) => acc + (curr.photo_count || 0), 0);
+  const getPhotoCount = (album) => {
+    const count = Number(album?.photo_count);
+    if (Number.isFinite(count) && count >= 0) return count;
+    return Array.isArray(album?.photos) ? album.photos.length : 0;
+  };
+  const totalPhotos = albums.reduce((total, album) => total + getPhotoCount(album), 0);
   const activeAlbums = albums.filter(a => a.status === 'Active').length;
   const inactiveAlbums = albums.filter(a => a.status === 'Inactive').length;
 
@@ -308,7 +313,7 @@ const GalleryManagement = () => {
                           <p className="mt-3 line-clamp-2 min-h-10 text-sm text-[#5f5f5f]">{album.short_description || "No description available."}</p>
                           <div className="mt-4 flex items-center justify-between border-t border-[#f0ebe6] pt-3 text-xs text-[#6a6a6a]">
                             <span>{album.category || "Uncategorized"}</span>
-                            <span>{album.photo_count || 0} photos</span>
+                            <span>{getPhotoCount(album)} photos</span>
                           </div>
                           <div className="mt-4 flex justify-end gap-2">
                             <button type="button" onClick={() => handleEdit(album.album_id)} aria-label="Edit gallery album" className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#e2d9cf] bg-white text-[#4d4d4d] transition hover:border-[#d0b997] hover:text-[#1a1a1a]">
@@ -394,7 +399,7 @@ const GalleryManagement = () => {
                         <td className="border-t border-[#f0ebe6] px-4 py-3 text-[13px] text-[#4d4d4d]">
                           <div className="flex items-center gap-2">
                             <ImageIcon className="h-4 w-4 text-[#8a8a8a]" />
-                            {album.photo_count || 0}
+                            {getPhotoCount(album)}
                           </div>
                         </td>
 

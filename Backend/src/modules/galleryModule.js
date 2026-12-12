@@ -167,7 +167,7 @@ const createAlbum = async (albumData, photos = []) => {
 
 const getAllAlbums = async () => {
   const query = `
-    SELECT a.*, COUNT(p.id) as photo_count 
+    SELECT a.*, COUNT(p.id) as photo_count
     FROM gallery_albums a
     LEFT JOIN gallery_photos p ON a.album_id = p.album_id
     GROUP BY a.album_id
@@ -176,7 +176,10 @@ const getAllAlbums = async () => {
   try {
     const pool = getDB();
     const [rows] = await pool.query(query);
-    return rows;
+    return rows.map((album) => ({
+      ...album,
+      photo_count: Number(album.photo_count) || 0,
+    }));
   } catch (error) {
     throw error;
   }
