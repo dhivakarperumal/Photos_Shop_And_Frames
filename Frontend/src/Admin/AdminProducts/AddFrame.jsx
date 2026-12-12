@@ -17,9 +17,16 @@ import {
   X,
   Pencil
 } from "lucide-react";
-import api from "../../api";
+import api, { BACKEND_BASE_URL } from "../../api";
 import { useAuth } from "../../PrivateRouter/AuthContext";
 import toast from "react-hot-toast";
+
+const resolveFrameImageUrl = (value) => {
+  if (!value || typeof value !== "string") return "";
+  if (/^(https?:\/\/|data:|blob:)/i.test(value)) return value;
+  const normalizedPath = `/${value.replace(/\\/g, "/").replace(/^\/+/, "")}`;
+  return `${BACKEND_BASE_URL}${normalizedPath}`;
+};
 
 const generateUuid = () => {
   if (typeof crypto !== "undefined" && crypto.randomUUID) {
@@ -78,11 +85,17 @@ const AddFrame = () => {
           setFrameName(data.frame_name || "");
           setOrientation(data.orientation || "Portrait");
           if (data.frame_image) {
-            setFrameImage({
-              file: null,
-              preview: data.frame_image,
-              url: data.frame_image,
-            });
+            if (/^blob:/i.test(data.frame_image)) {
+              setFrameImage(null);
+              toast.error("This frame image is no longer available. Please upload it again.");
+            } else {
+              const imageUrl = resolveFrameImageUrl(data.frame_image);
+              setFrameImage({
+                file: null,
+                preview: imageUrl,
+                url: data.frame_image,
+              });
+            }
           }
           setPhotoSlots(Array.isArray(data.photo_slots) ? data.photo_slots : []);
         } else {
@@ -127,6 +140,9 @@ const AddFrame = () => {
     try {
       const response = await api.post("/upload", formData);
       const serverUrl = response?.data?.url || response?.data?.urls?.[0] || "";
+      if (!serverUrl) {
+        throw new Error(response?.data?.message || "The server did not return an image URL.");
+      }
       setFrameImage((prev) => ({
         ...prev,
         url: serverUrl,
@@ -134,7 +150,7 @@ const AddFrame = () => {
       toast.success("Frame image uploaded successfully!");
     } catch (error) {
       console.error("Frame image upload error:", error);
-      toast.error("Image upload failed, local preview will be used.");
+      toast.error(error.response?.data?.message || error.message || "Image upload failed. Please try again.");
     } finally {
       setIsUploadingImage(false);
     }
@@ -238,8 +254,13 @@ const AddFrame = () => {
       return;
     }
 
-    if (!frameImage || (!frameImage.url && !frameImage.preview)) {
+    if (!frameImage?.url || /^blob:/i.test(frameImage.url)) {
       toast.error("Please upload a Frame background image.");
+      return;
+    }
+
+    if (isUploadingImage) {
+      toast.error("Please wait for the frame image upload to finish.");
       return;
     }
 
@@ -254,7 +275,7 @@ const AddFrame = () => {
         uuid,
         frame_name: frameName.trim(),
         orientation,
-        frame_image: frameImage.url || frameImage.preview,
+        frame_image: frameImage.url,
         photo_slots: photoSlots.map((slot, index) => ({
           id: slot.id,
           name: slot.name || `Photo ${index + 1}`,
@@ -438,6 +459,7 @@ const AddFrame = () => {
                     <button
                       type="button"
                       onClick={removeFrameImage}
+                      disabled={isUploadingImage}
                       className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold text-red-600 hover:bg-red-50"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -451,6 +473,7 @@ const AddFrame = () => {
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
                   onChange={handleFrameInputChange}
+                  disabled={isUploadingImage}
                   className="hidden"
                 />
 
@@ -490,6 +513,7 @@ const AddFrame = () => {
                       <button
                         type="button"
                         onClick={() => frameInputRef.current?.click()}
+                        disabled={isUploadingImage}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-[#d9d0c5] bg-white px-3 py-1.5 text-xs font-semibold text-[#333] shadow-sm hover:bg-[#faf7f3]"
                       >
                         <ImagePlus className="h-3.5 w-3.5" />
@@ -816,7 +840,7 @@ const AddFrame = () => {
 
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || isUploadingImage}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1a3c36] px-8 py-3 text-sm font-bold text-white shadow-[0_8px_20px_rgba(26,60,54,0.18)] transition hover:bg-[#224e47] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Save className="h-4 w-4" />

@@ -11,8 +11,15 @@ import {
   Table2,
   Trash2,
 } from "lucide-react";
-import api from "../../api";
+import api, { BACKEND_BASE_URL } from "../../api";
 import toast from "react-hot-toast";
+
+const frameImageUrl = (value) => {
+  if (!value || typeof value !== "string" || /^blob:/i.test(value)) return "";
+  if (/^(https?:\/\/|data:)/i.test(value)) return value;
+  const normalizedPath = `/${value.replace(/\\/g, "/").replace(/^\/+/, "")}`;
+  return `${BACKEND_BASE_URL}${normalizedPath}`;
+};
 
 const FramesList = () => {
   const navigate = useNavigate();
@@ -239,7 +246,13 @@ const FramesList = () => {
                       <td className="px-4 py-4">{index + 1}</td>
                       <td className="px-4 py-4">
                         <div className="flex items-center gap-3">
-                          <img src={frame.frame_image} alt={frame.frame_name} className="h-12 w-12 rounded-lg bg-[#f6f2ec] object-contain" />
+                          {frameImageUrl(frame.frame_image) ? (
+                            <img src={frameImageUrl(frame.frame_image)} alt={frame.frame_name} className="h-12 w-12 rounded-lg bg-[#f6f2ec] object-contain" />
+                          ) : (
+                            <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#f6f2ec] text-[#b4a993]">
+                              <Frame className="h-6 w-6" />
+                            </div>
+                          )}
                           <div>
                             <div className="font-semibold text-[#202020]">{frame.frame_name}</div>
                             {/* <div className="font-mono text-[10px] text-[#888]">{frame.uuid?.slice(0, 16)}...</div> */}
@@ -273,11 +286,15 @@ const FramesList = () => {
                   {/* FRAME PREVIEW CANVAS */}
                   <div className="relative flex h-[260px] items-center justify-center overflow-hidden bg-[#f6f2ec] p-4">
                     <div className="relative mx-auto max-h-full max-w-full overflow-hidden rounded shadow-sm">
-                      <img
-                        src={frame.frame_image}
-                        alt={frame.frame_name}
-                        className="max-h-[220px] w-auto max-w-full object-contain"
-                      />
+                      {frameImageUrl(frame.frame_image) ? (
+                        <img
+                          src={frameImageUrl(frame.frame_image)}
+                          alt={frame.frame_name}
+                          className="max-h-[220px] w-auto max-w-full object-contain"
+                        />
+                      ) : (
+                        <Frame className="h-12 w-12 text-[#b4a993]" />
+                      )}
 
                       {/* PHOTO SLOTS INDICATOR OVERLAY */}
                       {slots.map((slot, idx) => (
