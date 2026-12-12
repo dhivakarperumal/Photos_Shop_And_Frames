@@ -113,6 +113,8 @@ const Checkout = () => {
   const [deliverySettingsError, setDeliverySettingsError] = useState("");
   const [deliveryCoordinates, setDeliveryCoordinates] = useState(null);
   const [expressDelivery, setExpressDelivery] = useState(false);
+  const [deliveryChargesCalculated, setDeliveryChargesCalculated] = useState(false);
+  const [deliveryCalculationMessage, setDeliveryCalculationMessage] = useState("");
 
   // Coupon state
   const [couponCode, setCouponCode] = useState("");
@@ -265,6 +267,8 @@ const Checkout = () => {
       });
       if (res.data?.success) {
         setAppliedCoupon(res.data.data);
+        setDeliveryChargesCalculated(false);
+        setDeliveryCalculationMessage("");
         toast.success(`Coupon "${res.data.data.code}" applied! You save ₹${res.data.data.discount_amount}`);
       }
     } catch (err) {
@@ -277,6 +281,8 @@ const Checkout = () => {
   const handleRemoveCoupon = () => {
     setAppliedCoupon(null);
     setCouponCode("");
+    setDeliveryChargesCalculated(false);
+    setDeliveryCalculationMessage("");
     toast.success("Coupon removed");
   };
 
@@ -284,8 +290,37 @@ const Checkout = () => {
     const { name, value } = e.target;
     if (["door_number", "street_name", "landmark", "city", "district", "state", "country", "pincode"].includes(name)) {
       setDeliveryCoordinates(null);
+      setDeliveryChargesCalculated(false);
+      setDeliveryCalculationMessage("");
     }
     setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleCalculateDeliveryCharges = () => {
+    if (!deliverySettings) {
+      toast.error(deliverySettingsError || "Delivery settings are unavailable. Please try again.");
+      return;
+    }
+    if (!formData.street_name.trim() || !formData.city.trim() || !formData.pincode.trim()) {
+      toast.error("Enter your street address, city, and PIN code before calculating delivery charges.");
+      return;
+    }
+    if (deliveryOutsideRange) {
+      toast.error(`Delivery is available only within ${deliverySettings.max_delivery_distance} km of our store.`);
+      return;
+    }
+
+    setDeliveryChargesCalculated(true);
+    const distancePricingAvailable = deliverySettings.store_latitude != null &&
+      deliverySettings.store_longitude != null &&
+      (deliverySettings.per_km_charge > 0 || deliverySettings.max_delivery_distance > 0);
+    const message = deliveryCoordinates && deliveryDistanceKm != null
+      ? `Delivery charges calculated for ${deliveryDistanceKm} km.`
+      : distancePricingAvailable
+        ? "Delivery charge calculated using the base rate. Use current location to include distance-based charges."
+        : "Delivery charges calculated using the configured rates.";
+    setDeliveryCalculationMessage(message);
+    toast.success(message);
   };
 
   const handleUseCurrentLocation = () => {
@@ -298,6 +333,8 @@ const Checkout = () => {
     navigator.geolocation.getCurrentPosition(
       async ({ coords }) => {
         setDeliveryCoordinates({ latitude: coords.latitude, longitude: coords.longitude });
+        setDeliveryChargesCalculated(true);
+        setDeliveryCalculationMessage("Current location selected; distance-based delivery charges are applied when available.");
         try {
           const response = await fetch(
             `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${coords.latitude}&lon=${coords.longitude}&zoom=18&addressdetails=1`,
@@ -368,6 +405,8 @@ const Checkout = () => {
 
   const applySavedAddress = (address) => {
     setDeliveryCoordinates(null);
+    setDeliveryChargesCalculated(false);
+    setDeliveryCalculationMessage("");
     setFormData((prev) => ({
       ...prev,
       customer_name: address.customer_name || prev.customer_name,
@@ -705,18 +744,29 @@ const Checkout = () => {
                       </p>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleUseCurrentLocation}
-                    disabled={fetchingLocation}
-                    className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-[#d8c7ae] bg-[#fffaf2] px-3 text-[11px] font-bold text-[#9b6b2d] transition hover:border-[#b07838] hover:bg-[#f8f0e4] disabled:cursor-wait disabled:opacity-60"
-                    title="Use your current location"
-                    aria-label="Use your current location"
-                  >
-                    <LocateFixed className={`h-4 w-4 ${fetchingLocation ? "animate-pulse" : ""}`} />
-                    <span className="hidden sm:inline">Use current location</span>
-                    <span className="sm:hidden">Locate me</span>
-                  </button>
+                  <div className="flex shrink-0 flex-wrap justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={handleCalculateDeliveryCharges}
+                      disabled={fetchingLocation || submitting}
+                      className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#1a3c36]/30 bg-white px-3 text-[11px] font-bold text-[#1a3c36] transition hover:bg-[#f5f8f6] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      <Truck className="h-4 w-4" />
+                      <span>Calculate delivery charges</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleUseCurrentLocation}
+                      disabled={fetchingLocation || submitting}
+                      className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#d8c7ae] bg-[#fffaf2] px-3 text-[11px] font-bold text-[#9b6b2d] transition hover:border-[#b07838] hover:bg-[#f8f0e4] disabled:cursor-wait disabled:opacity-60"
+                      title="Use your current location"
+                      aria-label="Use your current location"
+                    >
+                      <LocateFixed className={`h-4 w-4 ${fetchingLocation ? "animate-pulse" : ""}`} />
+                      <span className="hidden sm:inline">Use current location</span>
+                      <span className="sm:hidden">Locate me</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="mb-5 rounded-2xl border border-[#eadfce] bg-[#fdfaf5] p-3">
@@ -1117,6 +1167,11 @@ const Checkout = () => {
                       {standardDeliveryCharge === 0 ? "FREE" : `₹${standardDeliveryCharge.toFixed(2)}`}
                     </span>
                   </div>
+                  {deliveryChargesCalculated && deliveryCalculationMessage && (
+                    <p role="status" className="rounded-lg bg-[#edf7f1] px-3 py-2 text-[11px] leading-5 text-[#1b794b]">
+                      {deliveryCalculationMessage}
+                    </p>
+                  )}
                   {expressDeliveryCharge > 0 && (
                     <div className="flex justify-between">
                       <span>Express delivery</span>
