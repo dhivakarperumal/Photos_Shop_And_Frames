@@ -252,13 +252,13 @@ const createOrderPrintHtml = (order) => {
           .address-card h3 { margin-bottom: 5px; color: #444; font-size: 8pt; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
           .address-card strong { display: block; margin-bottom: 3px; font-size: 10pt; }
           .address-card p { color: #444; overflow-wrap: anywhere; }
-          .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #e5e1db; border-bottom: 1px solid #e5e1db; }
-          .summary-cell { min-width: 0; padding: 6px 7px; border-bottom: 1px solid #eeeae4; }
+          .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+          .summary-cell { min-width: 0; padding: 6px 7px; }
           .summary-cell span { display: block; color: #555; font-size: 7pt; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
           .summary-cell strong { display: block; margin-top: 2px; overflow-wrap: anywhere; font-size: 8.5pt; }
           .muted { color: #555; }
           .address { white-space: pre-line; overflow-wrap: anywhere; }
-          .item-card { margin-top: 8px; border-top: 1px solid #e5e1db; padding: 9px 0; }
+          .item-card { margin-top: 8px; border-bottom: 1px solid #e5e1db; padding: 9px 0; }
           .item-summary { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; gap: 9px; break-inside: avoid; }
           .product-image, .image-placeholder { width: 54px; height: 54px; border: 1px solid #e5e1db; border-radius: 2px; object-fit: contain; background: #fff; }
           .image-placeholder { display: grid; place-items: center; color: #555; font-size: 7pt; }
