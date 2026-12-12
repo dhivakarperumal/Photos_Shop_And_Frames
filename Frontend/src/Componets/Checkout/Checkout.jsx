@@ -744,29 +744,6 @@ const Checkout = () => {
                       </p>
                     </div>
                   </div>
-                  <div className="flex shrink-0 flex-wrap justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={handleCalculateDeliveryCharges}
-                      disabled={fetchingLocation || submitting}
-                      className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#1a3c36]/30 bg-white px-3 text-[11px] font-bold text-[#1a3c36] transition hover:bg-[#f5f8f6] disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      <Truck className="h-4 w-4" />
-                      <span>Calculate delivery charges</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleUseCurrentLocation}
-                      disabled={fetchingLocation || submitting}
-                      className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#d8c7ae] bg-[#fffaf2] px-3 text-[11px] font-bold text-[#9b6b2d] transition hover:border-[#b07838] hover:bg-[#f8f0e4] disabled:cursor-wait disabled:opacity-60"
-                      title="Use your current location"
-                      aria-label="Use your current location"
-                    >
-                      <LocateFixed className={`h-4 w-4 ${fetchingLocation ? "animate-pulse" : ""}`} />
-                      <span className="hidden sm:inline">Use current location</span>
-                      <span className="sm:hidden">Locate me</span>
-                    </button>
-                  </div>
                 </div>
 
                 <div className="mb-5 rounded-2xl border border-[#eadfce] bg-[#fdfaf5] p-3">
@@ -935,6 +912,29 @@ const Checkout = () => {
                         className="h-10 w-full rounded-xl border border-[#ded5c8] bg-white px-3.5 text-xs text-[#222] outline-none transition focus:border-[#1a3c36] focus:ring-1 focus:ring-[#1a3c36]"
                       />
                     </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={handleCalculateDeliveryCharges}
+                      disabled={fetchingLocation || submitting}
+                      className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#1a3c36]/30 bg-white px-3 text-[11px] font-bold text-[#1a3c36] transition hover:bg-[#f5f8f6] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      <Truck className="h-4 w-4" />
+                      <span>Calculate delivery charges</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleUseCurrentLocation}
+                      disabled={fetchingLocation || submitting}
+                      className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#d8c7ae] bg-[#fffaf2] px-3 text-[11px] font-bold text-[#9b6b2d] transition hover:border-[#b07838] hover:bg-[#f8f0e4] disabled:cursor-wait disabled:opacity-60"
+                      title="Use your current location"
+                      aria-label="Use your current location"
+                    >
+                      <LocateFixed className={`h-4 w-4 ${fetchingLocation ? "animate-pulse" : ""}`} />
+                      <span>Use current location</span>
+                    </button>
                   </div>
 
                   {/* ORDER NOTES */}
