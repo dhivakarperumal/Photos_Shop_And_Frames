@@ -286,6 +286,10 @@ const router = createHashRouter([
             element: <AdminReviews />,
           },
           {
+            path: 'settings',
+            element: <AdminProfile />,
+          },
+          {
             path: 'settings/profile',
             element: <AdminProfile />,
           },
