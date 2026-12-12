@@ -30,12 +30,21 @@ const FavoritesSidebar = () => {
 
   const getImage = (item) => item.image || item.product_image || item.product_images?.[0];
   const getName = (item) => item.product_name || item.item_name || item.name || "Favorite item";
-  const getId = (item) => item.product_id || item.id || item._id;
+  const getId = (item) => {
+    const productId = item?.product_id;
+    if (productId !== undefined && productId !== null && productId !== "") return productId;
+    if (item?.gift_box_id) return item.gift_box_id;
+    if (item?.album_id) return item.album_id;
+    return item?.id || item?._id;
+  };
   const getPrice = (item) => item.price || item.total_price || item.selling_price || item.discount_price || 0;
   const getProductPath = (item) => {
-    if (item.item_type === "gift") return `/gifts/${getId(item)}`;
-    if (item.item_type === "album") return `/albums/${getId(item)}`;
-    return `/products/${getId(item)}`;
+    const itemType = String(item?.item_type || item?.resolved_item_type || "").toLowerCase();
+    const id = getId(item);
+    if (!id) return "/shop";
+    if (itemType === "gift") return `/gifts/${id}`;
+    if (itemType === "album") return `/albums/${id}`;
+    return `/products/${id}`;
   };
 
   return (
