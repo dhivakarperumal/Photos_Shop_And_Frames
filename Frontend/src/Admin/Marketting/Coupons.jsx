@@ -5,6 +5,22 @@ import { toast } from "react-hot-toast";
 import api from "../../api";
 import Loader from "../../CommonComponents/Loader";
 
+const getCouponStatus = (coupon) => {
+  const status = String(coupon?.status || "inactive").toLowerCase();
+  if (status !== "active" || !coupon?.expiry_date) return status;
+
+  const expiryTime = new Date(coupon.expiry_date).getTime();
+  return Number.isFinite(expiryTime) && expiryTime < Date.now()
+    ? "expired"
+    : status;
+};
+
+const couponStatusStyles = {
+  active: "bg-emerald-50 text-emerald-600 border-emerald-200",
+  inactive: "bg-rose-50 text-rose-600 border-rose-200",
+  expired: "bg-amber-50 text-amber-700 border-amber-200",
+};
+
 const Coupons = () => {
   const [coupons, setCoupons] = useState([]);
   const [products, setProducts] = useState([]);
@@ -169,19 +185,21 @@ const Coupons = () => {
     const code = String(c?.code || "").toLowerCase();
     const name = String(c?.name || "").toLowerCase();
     const matchesSearch = code.includes(q) || name.includes(q);
-    const matchesStatus = statusFilter === "all" || c?.status === statusFilter;
+    const matchesStatus = statusFilter === "all" || getCouponStatus(c) === statusFilter;
     return matchesSearch && matchesStatus;
   });
 
 
 
   const totalCount = coupons.length;
-  const activeCount = coupons.filter(c => c.status === 'active').length;
-  const inactiveCount = coupons.filter(c => c.status === 'inactive').length;
+  const activeCount = coupons.filter(c => getCouponStatus(c) === 'active').length;
+  const inactiveCount = coupons.filter(c => getCouponStatus(c) === 'inactive').length;
+  const expiredCount = coupons.filter(c => getCouponStatus(c) === 'expired').length;
   const couponStats = [
     { title: 'Total Coupons', value: totalCount, note: 'All discount codes', icon: FiTag, color: '#22c55e', wave: '#9be7b9' },
     { title: 'Active Coupons', value: activeCount, note: 'Currently available', icon: FiCheckCircle, color: '#06b6d4', wave: '#93dce8' },
     { title: 'Inactive Coupons', value: inactiveCount, note: 'Currently disabled', icon: FiXCircle, color: '#f97316', wave: '#ffc39e' },
+    { title: 'Expired Coupons', value: expiredCount, note: 'Past their expiry date', icon: FiXCircle, color: '#d97706', wave: '#fcd9a5' },
   ];
 
   return (
@@ -204,7 +222,7 @@ const Coupons = () => {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {couponStats.map((stat) => {
           const Icon = stat.icon;
           return (
@@ -249,6 +267,7 @@ const Coupons = () => {
             <option value="all">All Statuses</option>
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
+            <option value="expired">Expired</option>
           </select>
           <div className="flex bg-gray-100 border border-gray-200 p-1 rounded-xl">
             <button
@@ -326,8 +345,8 @@ const Coupons = () => {
                       </div>
                     </td>
                     <td className="px-6 py-4 text-center">
-                      <span className={`px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-lg border ${coupon.status === 'active' ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-rose-50 text-rose-600 border-rose-200'}`}>
-                        {coupon.status}
+                      <span className={`px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-lg border ${couponStatusStyles[getCouponStatus(coupon)] || couponStatusStyles.inactive}`}>
+                        {getCouponStatus(coupon)}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">
@@ -362,8 +381,8 @@ const Coupons = () => {
                     <h3 className="font-black text-slate-800 text-lg leading-tight">{coupon.name}</h3>
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mt-1 line-clamp-2">{coupon.description}</p>
                   </div>
-                  <span className={`px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-lg border flex-shrink-0 ${coupon.status === 'active' ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-rose-50 text-rose-600 border-rose-200'}`}>
-                    {coupon.status}
+                  <span className={`px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-lg border flex-shrink-0 ${couponStatusStyles[getCouponStatus(coupon)] || couponStatusStyles.inactive}`}>
+                    {getCouponStatus(coupon)}
                   </span>
                 </div>
 
