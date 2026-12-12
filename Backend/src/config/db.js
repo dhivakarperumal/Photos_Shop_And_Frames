@@ -305,6 +305,23 @@ async function ensureDatabaseSchema() {
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `;
+    const createReceiptSettingsTableQuery = `
+      CREATE TABLE IF NOT EXISTS receipt_settings (
+        id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+        store_name VARCHAR(120) NOT NULL DEFAULT 'Photo Shop and Frames',
+        receipt_logo VARCHAR(2048) NULL,
+        store_address TEXT NULL,
+        phone VARCHAR(50) NOT NULL DEFAULT '',
+        store_email VARCHAR(191) NOT NULL DEFAULT '',
+        gstin VARCHAR(20) NOT NULL DEFAULT '',
+        invoice_prefix VARCHAR(20) NOT NULL DEFAULT 'PSF-',
+        date_format VARCHAR(20) NOT NULL DEFAULT 'DD/MM/YYYY',
+        footer_message VARCHAR(500) NOT NULL DEFAULT 'Thank you for your purchase!',
+        show_tax TINYINT(1) NOT NULL DEFAULT 1,
+        show_discount TINYINT(1) NOT NULL DEFAULT 1,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `;
     const createOrderItemsTableQuery = `
       CREATE TABLE IF NOT EXISTS order_items (
         id INT(11) NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -504,6 +521,8 @@ async function ensureDatabaseSchema() {
     await connection.query(createAddressesTableQuery);
     await connection.query(createDeliverySettingsTableQuery);
     await connection.query("INSERT IGNORE INTO delivery_settings (id) VALUES (1)");
+    await connection.query(createReceiptSettingsTableQuery);
+    await connection.query("INSERT IGNORE INTO receipt_settings (id) VALUES (1)");
     console.log("✅ Database schema ready.");
   } finally {
     await connection.end();

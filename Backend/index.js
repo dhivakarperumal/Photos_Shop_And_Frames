@@ -33,6 +33,7 @@ const giftBoxRouter = require("./src/routers/giftBoxRouter");
 const wishlistRouter = require("./src/routers/wishlistRouter");
 const serviceRouter = require("./src/routers/serviceRouter");
 const deliverySettingsRouter = require("./src/routers/deliverySettingsRouter");
+const receiptSettingsRouter = require("./src/routers/receiptSettingsRouter");
 
 const app = express();
 const als = new AsyncLocalStorage();
@@ -141,6 +142,7 @@ app.use("/api/gift-boxes", giftBoxRouter);
 app.use("/api/wishlist", wishlistRouter);
 app.use("/api/services", serviceRouter);
 app.use("/api/delivery-settings", deliverySettingsRouter);
+app.use("/api/receipt-settings", receiptSettingsRouter);
 
 app.use("/api", (req, res) => {
   res.status(404).json({

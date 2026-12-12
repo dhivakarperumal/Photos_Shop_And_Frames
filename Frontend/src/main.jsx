@@ -53,6 +53,7 @@ import AdminLayout from './Admin/Adminpanel.jsx'
 import AdminProfile from './Admin/AdminProfile.jsx'
 import AdminSettings from './Admin/AdminSettings.jsx'
 import AdminDeliverySettings from './Admin/AdminDeliverySettings.jsx'
+import AdminReceiptSettings from './Admin/AdminReceiptSettings.jsx'
 import GiftBoxManagement from './Admin/GiftBoxManagement.jsx'
 
 
@@ -298,6 +299,10 @@ const router = createHashRouter([
           {
             path: 'settings/delivery',
             element: <AdminDeliverySettings />,
+          },
+          {
+            path: 'settings/receipt',
+            element: <AdminReceiptSettings />,
           },
           {
             path: 'orders',

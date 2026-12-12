@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { BadgePercent, Package, Settings, Truck, UserRound, Video } from "lucide-react";
+import { BadgePercent, Package, ReceiptText, Settings, Truck, UserRound, Video } from "lucide-react";
 
 const settingsItems = [
   {
@@ -31,6 +31,12 @@ const settingsItems = [
     description: "Configure delivery pricing and service area.",
     path: "/admin/settings/delivery",
     icon: Truck,
+  },
+  {
+    title: "Receipt Settings",
+    description: "Manage receipt branding, store details, and printed information.",
+    path: "/admin/settings/receipt",
+    icon: ReceiptText,
   },
 ];
 
