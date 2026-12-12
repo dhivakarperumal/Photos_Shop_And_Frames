@@ -19,11 +19,11 @@ const initialSettings = {
 };
 
 const textFields = [
-  { name: "store_name", label: "Store name", maxLength: 120, required: true },
-  { name: "phone", label: "Phone number", maxLength: 50, type: "tel" },
-  { name: "store_email", label: "Store email", maxLength: 191, type: "email" },
-  { name: "gstin", label: "GSTIN", maxLength: 20 },
-  { name: "invoice_prefix", label: "Invoice prefix", maxLength: 20, required: true },
+  { name: "store_name", label: "Store name", maxLength: 120, required: true, placeholder: "e.g. Photo Shop and Frames" },
+  { name: "phone", label: "Phone number", maxLength: 50, type: "tel", placeholder: "e.g. +91 98765 43210" },
+  { name: "store_email", label: "Store email", maxLength: 191, type: "email", placeholder: "e.g. support@example.com" },
+  { name: "gstin", label: "GSTIN", maxLength: 20, placeholder: "e.g. 33ABCDE1234F1Z5" },
+  { name: "invoice_prefix", label: "Invoice prefix", maxLength: 20, required: true, placeholder: "e.g. PSF-" },
 ];
 
 const mapSettings = (data) => {
@@ -227,10 +227,11 @@ const AdminReceiptSettings = () => {
                         type={field.type || "text"}
                         value={settings[field.name]}
                         onChange={(event) => updateSetting(field.name, event.target.value)}
+                        placeholder={field.placeholder}
                         maxLength={field.maxLength}
                         required={field.required}
                         disabled={saving}
-                        className="h-12 w-full rounded-xl border border-[#dfe2e5] bg-[#faf9f8] px-4 text-sm outline-none transition focus:border-[#b07838] focus:ring-2 focus:ring-[#d4a843]/20 disabled:opacity-60"
+                        className="h-12 w-full rounded-xl border border-[#dfe2e5] bg-[#faf9f8] px-4 text-sm outline-none transition placeholder:text-[#9ca3af] focus:border-[#b07838] focus:ring-2 focus:ring-[#d4a843]/20 disabled:opacity-60"
                       />
                     </label>
                   ))}
@@ -241,9 +242,10 @@ const AdminReceiptSettings = () => {
                       value={settings.store_address}
                       onChange={(event) => updateSetting("store_address", event.target.value)}
                       maxLength={2000}
+                      placeholder="Enter your complete store address"
                       rows={3}
                       disabled={saving}
-                      className="w-full resize-y rounded-xl border border-[#dfe2e5] bg-[#faf9f8] px-4 py-3 text-sm outline-none transition focus:border-[#b07838] focus:ring-2 focus:ring-[#d4a843]/20 disabled:opacity-60"
+                      className="w-full resize-y rounded-xl border border-[#dfe2e5] bg-[#faf9f8] px-4 py-3 text-sm outline-none transition placeholder:text-[#9ca3af] focus:border-[#b07838] focus:ring-2 focus:ring-[#d4a843]/20 disabled:opacity-60"
                     />
                   </label>
 
@@ -267,9 +269,10 @@ const AdminReceiptSettings = () => {
                       value={settings.footer_message}
                       onChange={(event) => updateSetting("footer_message", event.target.value)}
                       maxLength={500}
+                      placeholder="e.g. Thank you for shopping with us!"
                       rows={2}
                       disabled={saving}
-                      className="w-full resize-y rounded-xl border border-[#dfe2e5] bg-[#faf9f8] px-4 py-3 text-sm outline-none transition focus:border-[#b07838] focus:ring-2 focus:ring-[#d4a843]/20 disabled:opacity-60"
+                      className="w-full resize-y rounded-xl border border-[#dfe2e5] bg-[#faf9f8] px-4 py-3 text-sm outline-none transition placeholder:text-[#9ca3af] focus:border-[#b07838] focus:ring-2 focus:ring-[#d4a843]/20 disabled:opacity-60"
                     />
                   </label>
                 </div>
