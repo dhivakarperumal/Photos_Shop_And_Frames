@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { BadgeCheck, CalendarDays, Check, Eye, EyeOff, LockKeyhole, Mail, Phone, Save, ShieldCheck, UserRound } from "lucide-react";
+import { createPortal } from "react-dom";
+import { BadgeCheck, CalendarDays, Check, Eye, EyeOff, LockKeyhole, Mail, Phone, Save, ShieldCheck, UserRound, X } from "lucide-react";
 import api from "../api";
 import { useAuth } from "../PrivateRouter/AuthContext";
 import toast from "react-hot-toast";
@@ -12,6 +13,7 @@ const AdminProfile = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [passwordSaving, setPasswordSaving] = useState(false);
+  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [passwordForm, setPasswordForm] = useState({
     currentPassword: "",
     newPassword: "",
@@ -40,6 +42,24 @@ const AdminProfile = () => {
     };
     loadProfile();
   }, [profileId]);
+
+  useEffect(() => {
+    if (!isPasswordModalOpen) return undefined;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape" && !passwordSaving) {
+        setIsPasswordModalOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isPasswordModalOpen, passwordSaving]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -82,11 +102,22 @@ const AdminProfile = () => {
       setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
       setShowPassword({ current: false, new: false, confirm: false });
       toast.success("Password changed successfully");
+      setIsPasswordModalOpen(false);
     } catch (error) {
       toast.error(error.response?.data?.message || "Could not change password");
     } finally {
       setPasswordSaving(false);
     }
+  };
+
+  const openPasswordModal = () => {
+    setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+    setShowPassword({ current: false, new: false, confirm: false });
+    setIsPasswordModalOpen(true);
+  };
+
+  const closePasswordModal = () => {
+    if (!passwordSaving) setIsPasswordModalOpen(false);
   };
 
   const displayName = profile.username || profile.displayName || "Administrator";
@@ -217,54 +248,108 @@ const AdminProfile = () => {
             </form>
 
             <section className="rounded-3xl border border-[#e7e0d8] bg-white p-5 shadow-[0_8px_28px_rgba(31,31,31,0.06)] sm:p-7">
-              <div className="flex items-start gap-3 border-b border-[#f0ebe6] pb-5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#edf7f1] text-[#2d7b5a]">
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#edf7f1] text-[#2d7b5a]">
                   <LockKeyhole className="h-5 w-5" />
-                </span>
-                <div>
-                  <h2 className="text-xl font-black text-[#1f2925]">Change password</h2>
-                  <p className="mt-1 text-sm leading-6 text-[#7a817d]">Enter your current password and choose a new one with at least 8 characters.</p>
+                  </span>
+                  <div>
+                    <h2 className="text-xl font-black text-[#1f2925]">Password &amp; security</h2>
+                    <p className="mt-1 text-sm leading-6 text-[#7a817d]">Update your password to keep your administrator account secure.</p>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={openPasswordModal}
+                  disabled={!profileId}
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#173b35] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#214a42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a843] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <LockKeyhole className="h-4 w-4" />
+                  Change password
+                </button>
               </div>
-              <form onSubmit={handlePasswordSubmit} className="mt-6">
-                <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-                  {passwordFields.map((field) => (
-                    <label key={field.name} className="min-w-0 space-y-2">
-                      <span className="text-sm font-bold text-[#333]">{field.label}</span>
-                      <span className="relative block">
-                        <input
-                          required
-                          minLength={field.name === "currentPassword" ? undefined : 8}
-                          type={showPassword[field.visibility] ? "text" : "password"}
-                          autoComplete={field.autoComplete}
-                          value={passwordForm[field.name]}
-                          onChange={(event) => setPasswordForm((previous) => ({
-                            ...previous,
-                            [field.name]: event.target.value,
-                          }))}
-                          placeholder={field.name === "currentPassword" ? "Enter current password" : "At least 8 characters"}
-                          className="h-12 w-full rounded-xl border border-[#dfe2e5] bg-[#faf9f8] px-4 pr-12 text-sm outline-none transition focus:border-[#b07838] focus:ring-2 focus:ring-[#d4a843]/20"
-                        />
-                        <button
-                          type="button"
-                          aria-label={`${showPassword[field.visibility] ? "Hide" : "Show"} ${field.label.toLowerCase()}`}
-                          onClick={() => setShowPassword((previous) => ({
-                            ...previous,
-                            [field.visibility]: !previous[field.visibility],
-                          }))}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#7b8580] transition hover:text-[#173b35] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a843]"
-                        >
-                          {showPassword[field.visibility] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                        </button>
-                      </span>
-                    </label>
-                  ))}
+            </section>
+          </div>
+        </div>
+        {isPasswordModalOpen && createPortal(
+          <div
+            className="fixed inset-0 z-[10000] flex items-center justify-center bg-[#10231f]/60 p-4 backdrop-blur-sm"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) closePasswordModal();
+            }}
+          >
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="admin-password-dialog-title"
+              className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-[#e7e0d8] bg-white shadow-[0_24px_70px_rgba(16,35,31,0.28)]"
+            >
+              <div className="flex items-start justify-between gap-4 rounded-t-3xl bg-[#173b35] px-5 py-5 text-white sm:px-7">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#e5c875]">
+                    <LockKeyhole className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h2 id="admin-password-dialog-title" className="text-lg font-black sm:text-xl">Change password</h2>
+                    <p className="mt-1 text-xs leading-5 text-[#d7e4df]">Use at least 8 characters for your new password.</p>
+                  </div>
                 </div>
-                <div className="mt-6 flex justify-end border-t border-[#f0ebe6] pt-5">
+                <button
+                  type="button"
+                  onClick={closePasswordModal}
+                  disabled={passwordSaving}
+                  aria-label="Close change password dialog"
+                  className="rounded-lg p-2 text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5c875] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <form onSubmit={handlePasswordSubmit} className="space-y-5 p-5 sm:p-7">
+                {passwordFields.map((field, index) => (
+                  <label key={field.name} className="block min-w-0 space-y-2">
+                    <span className="text-sm font-bold text-[#333]">{field.label}</span>
+                    <span className="relative block">
+                      <input
+                        required
+                        autoFocus={index === 0}
+                        minLength={field.name === "currentPassword" ? undefined : 8}
+                        type={showPassword[field.visibility] ? "text" : "password"}
+                        autoComplete={field.autoComplete}
+                        value={passwordForm[field.name]}
+                        onChange={(event) => setPasswordForm((previous) => ({
+                          ...previous,
+                          [field.name]: event.target.value,
+                        }))}
+                        placeholder={field.name === "currentPassword" ? "Enter current password" : "At least 8 characters"}
+                        className="h-12 w-full rounded-xl border border-[#dfe2e5] bg-[#faf9f8] px-4 pr-12 text-sm outline-none transition focus:border-[#b07838] focus:ring-2 focus:ring-[#d4a843]/20"
+                      />
+                      <button
+                        type="button"
+                        aria-label={`${showPassword[field.visibility] ? "Hide" : "Show"} ${field.label.toLowerCase()}`}
+                        onClick={() => setShowPassword((previous) => ({
+                          ...previous,
+                          [field.visibility]: !previous[field.visibility],
+                        }))}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#7b8580] transition hover:text-[#173b35] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a843]"
+                      >
+                        {showPassword[field.visibility] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </span>
+                  </label>
+                ))}
+                <div className="flex flex-col-reverse gap-3 border-t border-[#f0ebe6] pt-5 sm:flex-row sm:justify-end">
+                  <button
+                    type="button"
+                    onClick={closePasswordModal}
+                    disabled={passwordSaving}
+                    className="min-h-11 rounded-xl border border-[#dfe2e5] px-5 py-3 text-sm font-bold text-[#52615b] transition hover:bg-[#f7f8f6] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    Cancel
+                  </button>
                   <button
                     type="submit"
                     disabled={passwordSaving || !profileId}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#173b35] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#214a42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a843] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#173b35] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#214a42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a843] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <LockKeyhole className="h-4 w-4" />
                     {passwordSaving ? "Updating..." : "Update password"}
@@ -272,8 +357,9 @@ const AdminProfile = () => {
                 </div>
               </form>
             </section>
-          </div>
-        </div>
+          </div>,
+          document.body,
+        )}
       </div>
     </div>
   );
