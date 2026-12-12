@@ -24,6 +24,7 @@ const CartSidebar = () => {
     isCartOpen,
     closeCart,
   } = useContext(StoreContext);
+  const [pendingRemoval, setPendingRemoval] = useState(null);
 
   // Lock body scroll when cart sidebar is open
   useEffect(() => {
@@ -41,12 +42,13 @@ const CartSidebar = () => {
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === "Escape" && isCartOpen) {
-        closeCart();
+        if (pendingRemoval) setPendingRemoval(null);
+        else closeCart();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isCartOpen, closeCart]);
+  }, [isCartOpen, closeCart, pendingRemoval]);
 
   const totalAmount = cart.reduce(
     (sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 1),
@@ -57,6 +59,13 @@ const CartSidebar = () => {
     (sum, item) => sum + Number(item.quantity || 1),
     0
   );
+
+  const confirmRemoval = () => {
+    if (!pendingRemoval) return;
+    if (pendingRemoval.type === "all") clearCart();
+    else removeFromCart(pendingRemoval.item.id);
+    setPendingRemoval(null);
+  };
 
   if (!isCartOpen) return null;
 
@@ -95,7 +104,7 @@ const CartSidebar = () => {
               {cart.length > 0 && (
                 <button
                   type="button"
-                  onClick={clearCart}
+                  onClick={() => setPendingRemoval({ type: "all" })}
                   className="rounded-lg px-2 py-1 text-xs font-semibold text-[#c83a3a] hover:bg-red-50 hover:underline"
                   title="Remove all items from cart"
                 >
@@ -203,9 +212,10 @@ const CartSidebar = () => {
 
                             <button
                               type="button"
-                              onClick={() => removeFromCart(item.id)}
+                              onClick={() => setPendingRemoval({ type: "item", item })}
                               className="text-[#999] transition hover:text-[#d04d4d]"
                               title="Remove item"
+                              aria-label={`Remove ${item.product_name} from cart`}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -261,6 +271,54 @@ const CartSidebar = () => {
                           </span>
                         </div>
                       </div>
+                      {pendingRemoval && (
+                        <div
+                          className="fixed inset-0 z-[1000000] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+                          onMouseDown={(event) => {
+                            if (event.target === event.currentTarget) setPendingRemoval(null);
+                          }}
+                        >
+                          <section
+                            role="alertdialog"
+                            aria-modal="true"
+                            aria-labelledby="cart-removal-title"
+                            aria-describedby="cart-removal-description"
+                            className="w-full max-w-sm rounded-2xl border border-[#ece4d8] bg-white p-5 shadow-2xl"
+                          >
+                            <div className="flex items-start gap-3">
+                              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#fff0f0] text-[#d04d4d]">
+                                <Trash2 className="h-5 w-5" />
+                              </span>
+                              <div>
+                                <h2 id="cart-removal-title" className="text-base font-black text-[#1d2925]">
+                                  {pendingRemoval.type === "all" ? "Clear your cart?" : "Remove from cart?"}
+                                </h2>
+                                <p id="cart-removal-description" className="mt-1 text-sm leading-5 text-[#777]">
+                                  {pendingRemoval.type === "all"
+                                    ? "This will remove all items from your cart."
+                                    : `Remove “${pendingRemoval.item.product_name || "this item"}” from your cart?`}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="mt-6 flex justify-end gap-3">
+                              <button
+                                type="button"
+                                onClick={() => setPendingRemoval(null)}
+                                className="min-h-10 rounded-xl border border-[#dfe2e5] px-4 py-2 text-sm font-semibold text-[#52615b] transition hover:bg-[#f7f8f6]"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="button"
+                                onClick={confirmRemoval}
+                                className="min-h-10 rounded-xl bg-[#b42318] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#941b13]"
+                              >
+                                {pendingRemoval.type === "all" ? "Clear cart" : "Remove"}
+                              </button>
+                            </div>
+                          </section>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
