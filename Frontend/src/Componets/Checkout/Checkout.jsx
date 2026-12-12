@@ -167,6 +167,9 @@ const Checkout = () => {
       const res = await api.post("/coupons/validate", {
         code: couponCode.trim(),
         order_total: subtotal,
+        user_id: user?.user_id || user?.id || null,
+        customer_email: formData.customer_email.trim() || user?.email || "",
+        customer_phone: formData.customer_phone.trim() || user?.phone || user?.mobile_number || "",
       });
       if (res.data?.success) {
         setAppliedCoupon(res.data.data);

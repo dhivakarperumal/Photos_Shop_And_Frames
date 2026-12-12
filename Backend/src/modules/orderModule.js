@@ -1,5 +1,6 @@
 const { getDB } = require("../config/db");
 const { randomUUID } = require("crypto");
+const couponModule = require("./couponModule");
 
 /**
  * Generates a clean human-readable Order ID
@@ -221,12 +222,28 @@ const createOrder = async (arg1, arg2 = [], arg3 = null) => {
   const address = isWrapped ? (arg1.address || null) : (arg3 || arg1?.address || null);
 
   const pool = getDB();
+  const couponCode = String(orderData.coupon_code || "").trim();
+  if (couponCode) {
+    await couponModule.ensureCouponsTable();
+  }
   const connection = await pool.getConnection();
 
   try {
     await connection.beginTransaction();
 
     const orderId = orderData.order_id || generateOrderId();
+    if (couponCode) {
+      await couponModule.redeemCoupon(connection, {
+        code: couponCode,
+        orderTotal: Number(orderData.subtotal_amount ?? orderData.total_amount ?? 0),
+        orderId,
+        customerDetails: {
+          user_id: orderData.user_id,
+          email: orderData.customer_email,
+          phone: orderData.customer_phone,
+        },
+      });
+    }
 
     const insertOrderQuery = `
       INSERT INTO orders (

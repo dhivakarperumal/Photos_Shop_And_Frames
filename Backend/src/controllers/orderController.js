@@ -96,6 +96,9 @@ const createOrder = async (req, res) => {
       state,
       pincode,
       total_amount,
+      subtotal_amount,
+      coupon_code,
+      discount_amount,
       payment_method,
       notes,
       address: submittedAddress,
@@ -210,6 +213,9 @@ const createOrder = async (req, res) => {
       state: (state || "").trim(),
       pincode: (pincode || "").trim(),
       total_amount: calculatedTotal,
+      subtotal_amount: Number(subtotal_amount ?? total_amount ?? 0),
+      coupon_code: coupon_code || null,
+      discount_amount: Number(discount_amount || 0),
       payment_method: payment_method || "Cash On Delivery",
       payment_status: payment_verified ? "Paid" : "Pending",
       order_status: "Order Placed",
@@ -253,7 +259,7 @@ const createOrder = async (req, res) => {
     });
   } catch (error) {
     console.error("Create order error:", error);
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       success: false,
       message: error.message || "Failed to place order",
     });
