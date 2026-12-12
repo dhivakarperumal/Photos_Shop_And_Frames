@@ -45,7 +45,7 @@ const AdminSettings = () => {
           </div>
         </section>
 
-        <div className="mt-5 grid gap-4 pb-6 sm:grid-cols-2">
+        <div className="mt-5 grid gap-4 pb-6 sm:grid-cols-2 xl:grid-cols-4">
           {settingsItems.map((item) => {
             const Icon = item.icon;
             return (
