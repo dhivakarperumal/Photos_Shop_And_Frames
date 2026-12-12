@@ -1163,6 +1163,7 @@ const AdminOrders = ({ defaultStatus = "All", allowedStatuses = null, showNewOrd
                       </div>
                       <div className="mt-4 flex justify-end gap-2 border-t border-[#f0e8dc] pt-3">
                         <button type="button" onClick={() => handleViewOrder(order.order_id)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#d8cfc3] bg-white px-2.5 text-xs font-bold text-[#1a3c36] hover:bg-[#eef5f3]"><Eye className="h-3.5 w-3.5" /> View</button>
+                        <button type="button" onClick={() => handlePrintOrder(order)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#1a3c36] bg-white px-2.5 text-xs font-bold text-[#1a3c36] hover:bg-[#eef5f3]" title="Print full order details"><Printer className="h-3.5 w-3.5" /> Print</button>
                         <button type="button" onClick={() => handleDeleteOrder(order.order_id)} className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#f2dada] bg-[#fff5f5] text-[#d04d4d] hover:bg-[#ffe5e5]" title="Delete Order"><Trash2 className="h-3.5 w-3.5" /></button>
                       </div>
                     </article>
