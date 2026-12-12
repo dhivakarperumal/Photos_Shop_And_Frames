@@ -337,7 +337,14 @@ export const StoreProvider = ({ children }) => {
         }
 
         const productId = product.gift_box_id || product.album_id || product.id || product.product_id;
-        const itemType = product.__wishlistType || (product.gift_box_id ? "gift" : product.product_name && (product.product_images || product.total_pages) ? "album" : "product");
+        const category = String(product.category || "").toLowerCase();
+        const itemType = product.__wishlistType || (
+            product.gift_box_id || category.includes("gift")
+                ? "gift"
+                : product.album_id || category.includes("album")
+                ? "album"
+                : "product"
+        );
         const isAlready = wishlist.some((item) => String(item.product_id || item.id || item._id) === String(productId));
 
         try {

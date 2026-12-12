@@ -44,10 +44,11 @@ const FavoritesSidebar = () => {
   const getPrice = (item) => item.price || item.total_price || item.selling_price || item.discount_price || 0;
   const getProductPath = (item) => {
     const itemType = String(item?.item_type || item?.resolved_item_type || "").toLowerCase();
+    const category = String(item?.category || "").toLowerCase();
     const id = getId(item);
     if (!id) return "/shop";
     if (itemType === "gift") return `/gifts/${id}`;
-    if (itemType === "album") return `/albums/${id}`;
+    if (itemType === "album" && !category.includes("frame")) return `/albums/${id}`;
     return `/products/${id}`;
   };
   const handleRemove = () => {
