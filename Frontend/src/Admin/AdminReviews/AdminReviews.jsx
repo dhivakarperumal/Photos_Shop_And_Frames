@@ -434,6 +434,7 @@ const AdminReviews = () => {
         status: formStatus,
         created_by: formCreatedBy || currentUserId,
         updated_by: formUpdatedBy || currentUserId,
+        user_id: currentUserId,
         created_at: formCreatedAt,
         updated_at: new Date().toISOString(),
       };
