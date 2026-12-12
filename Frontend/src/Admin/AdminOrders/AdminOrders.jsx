@@ -223,48 +223,58 @@ const createOrderPrintHtml = (order) => {
         <meta charset="utf-8" />
         <title>Order ${orderId} - Q Frames</title>
         <style>
-          @page { size: A4; margin: 12mm; }
+          @page { size: A4 portrait; margin: 12mm; }
           * { box-sizing: border-box; }
-          body { margin: 0; color: #23312c; font: 10pt/1.45 Arial, sans-serif; }
+          body { margin: 0; color: #171717; font: 10pt/1.45 Arial, sans-serif; }
           h1, h2, h3, h4, p, figure { margin: 0; }
           .document { width: 100%; }
-          .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid #1a3c36; padding-bottom: 12px; margin-bottom: 16px; }
-          .brand { color: #1a3c36; font-size: 21pt; font-weight: 800; }
-          .subtitle { margin-top: 3px; color: #68736e; font-size: 9pt; }
+          .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid #222; padding-bottom: 10px; margin-bottom: 12px; }
+          .brand { color: #111; font-size: 20pt; font-weight: 800; }
+          .subtitle { margin-top: 3px; color: #555; font-size: 9pt; }
           .order-meta { text-align: right; }
           .order-id { font-size: 13pt; font-weight: 700; }
-          .status { display: inline-block; margin-top: 5px; border: 1px solid #c3e6d1; border-radius: 20px; padding: 2px 9px; color: #1e6f43; font-size: 8pt; font-weight: 700; }
-          .section-title { margin: 17px 0 8px; color: #8b5e2b; font-size: 9pt; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-          .details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-          .detail-card { border: 1px solid #ddd6ce; border-radius: 7px; padding: 10px 12px; break-inside: avoid; }
-          .detail-card h3 { margin-bottom: 7px; color: #1a3c36; font-size: 10pt; }
+          .status { display: inline-block; margin-top: 5px; border: 1px solid #777; border-radius: 3px; padding: 2px 8px; color: #222; font-size: 8pt; font-weight: 700; }
+          .section-title { margin: 14px 0 7px; padding-bottom: 4px; border-bottom: 1px solid #888; color: #222; font-size: 9pt; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; break-after: avoid; }
+          .details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+          .detail-card { border: 1px solid #aaa; border-radius: 2px; padding: 8px 10px; break-inside: avoid; }
+          .detail-card h3 { margin-bottom: 5px; color: #222; font-size: 9.5pt; }
           .field { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
-          .field span, .muted { color: #68736e; }
+          .field span, .muted { color: #555; }
           .field strong { overflow-wrap: anywhere; text-align: right; }
           .address { white-space: pre-line; overflow-wrap: anywhere; }
-          .item-card { margin-top: 9px; border: 1px solid #ddd6ce; border-radius: 8px; padding: 11px; }
-          .item-summary { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
-          .product-image, .image-placeholder { width: 58px; height: 58px; border: 1px solid #e8dfd2; border-radius: 5px; object-fit: contain; background: #faf8f5; }
-          .image-placeholder { display: grid; place-items: center; color: #68736e; font-size: 7pt; }
+          .item-card { margin-top: 8px; border-top: 1px solid #999; padding: 9px 0; }
+          .item-summary { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; gap: 9px; break-inside: avoid; }
+          .product-image, .image-placeholder { width: 54px; height: 54px; border: 1px solid #aaa; border-radius: 2px; object-fit: contain; background: #fff; }
+          .image-placeholder { display: grid; place-items: center; color: #555; font-size: 7pt; }
           .item-description { min-width: 0; }
-          .eyebrow { color: #8b5e2b; font-size: 7.5pt; font-weight: 700; text-transform: uppercase; }
-          .item-description h3 { margin: 2px 0 3px; font-size: 11pt; overflow-wrap: anywhere; }
-          .item-description p { color: #68736e; font-size: 8.5pt; }
+          .eyebrow { color: #444; font-size: 7.5pt; font-weight: 700; text-transform: uppercase; }
+          .item-description h3 { margin: 2px 0 3px; font-size: 10.5pt; overflow-wrap: anywhere; }
+          .item-description p { color: #444; font-size: 8.5pt; }
           .line-total { text-align: right; white-space: nowrap; }
-          .line-total span { display: block; color: #68736e; font-size: 8pt; }
-          .line-total strong { color: #1a3c36; font-size: 10pt; }
-          .whole-frame, .customization, .uploaded-photos { margin-top: 10px; padding-top: 9px; border-top: 1px solid #eee8df; }
-          .whole-frame h4, .customization h4, .uploaded-photos h4 { margin-bottom: 6px; color: #1a3c36; font-size: 8.5pt; }
-          .whole-frame-image { display: block; max-width: 100%; max-height: 210px; margin: 0 auto; object-fit: contain; }
+          .line-total span { display: block; color: #555; font-size: 8pt; }
+          .line-total strong { color: #111; font-size: 10pt; }
+          .whole-frame, .customization, .uploaded-photos { margin-top: 8px; padding-top: 7px; border-top: 1px solid #bbb; }
+          .whole-frame h4, .customization h4, .uploaded-photos h4 { margin-bottom: 5px; color: #222; font-size: 8.5pt; break-after: avoid; }
+          .whole-frame-image { display: block; max-width: 100%; max-height: 170px; margin: 0 auto; object-fit: contain; }
           .customization p { margin-top: 3px; overflow-wrap: anywhere; }
-          .photo-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
-          .photo-card { min-width: 0; border: 1px solid #e8dfd2; border-radius: 5px; padding: 4px; text-align: center; break-inside: avoid; }
-          .customer-photo { display: block; width: 100%; height: 88px; object-fit: contain; background: #faf8f5; }
-          figcaption { margin-top: 3px; overflow-wrap: anywhere; color: #68736e; font-size: 7.5pt; }
-          .muted { margin-top: 8px; font-size: 8pt; }
-          .note { margin-top: 12px; border-left: 3px solid #b87840; padding: 8px 10px; background: #faf8f5; white-space: pre-wrap; overflow-wrap: anywhere; }
-          @media screen { body { max-width: 900px; margin: 24px auto; padding: 20px; } .print-button { margin-bottom: 14px; padding: 8px 13px; border: 0; border-radius: 5px; background: #1a3c36; color: white; font-weight: 700; cursor: pointer; } }
-          @media print { .print-button { display: none; } .detail-card, .photo-card { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+          .photo-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+          .photo-card { min-width: 0; border: 1px solid #bbb; border-radius: 2px; padding: 4px; text-align: center; break-inside: avoid; }
+          .customer-photo { display: block; width: 100%; height: 76px; object-fit: contain; background: #fff; }
+          figcaption { margin-top: 3px; overflow-wrap: anywhere; color: #444; font-size: 7.5pt; }
+          .muted { margin-top: 7px; font-size: 8pt; }
+          .note { margin-top: 10px; border: 1px solid #aaa; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; }
+          @media screen {
+            body { max-width: 210mm; min-height: 297mm; margin: 24px auto; background: #e8e8e8; box-shadow: 0 2px 16px #0002; }
+            .document { min-height: 297mm; padding: 12mm; background: white; }
+            .print-button { position: fixed; top: 14px; right: 14px; padding: 9px 14px; border: 0; border-radius: 4px; background: #222; color: white; font-weight: 700; cursor: pointer; }
+          }
+          @media print {
+            body { width: auto; max-width: none; min-height: 0; margin: 0; padding: 0; background: white; box-shadow: none; }
+            .document { min-height: 0; padding: 0; background: white; }
+            .print-button { display: none !important; }
+            .header, .details-grid, .detail-card, .item-summary, .photo-card, .note { break-inside: avoid; }
+            .detail-card, .photo-card { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+          }
         </style>
       </head>
       <body>
