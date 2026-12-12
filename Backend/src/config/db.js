@@ -270,6 +270,9 @@ async function ensureDatabaseSchema() {
         state VARCHAR(100) NULL,
         pincode VARCHAR(20) NULL,
         total_amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+        delivery_charge DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+        delivery_distance_km DECIMAL(8,2) NULL,
+        express_delivery TINYINT(1) NOT NULL DEFAULT 0,
         payment_method VARCHAR(50) NOT NULL DEFAULT 'Cash On Delivery',
         payment_status VARCHAR(50) NOT NULL DEFAULT 'Pending',
         order_status VARCHAR(50) NOT NULL DEFAULT 'Pending',
@@ -284,6 +287,22 @@ async function ensureDatabaseSchema() {
         KEY idx_user_id (user_id),
         KEY idx_order_status (order_status),
         KEY idx_created_at (created_at)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `;
+    const createDeliverySettingsTableQuery = `
+      CREATE TABLE IF NOT EXISTS delivery_settings (
+        id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+        base_delivery_charge DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+        free_delivery_minimum DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+        per_km_charge DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+        max_delivery_distance DECIMAL(8,2) NOT NULL DEFAULT 15.00,
+        delivery_area VARCHAR(30) NOT NULL DEFAULT 'Local',
+        express_delivery TINYINT(1) NOT NULL DEFAULT 0,
+        express_charge DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+        estimated_delivery VARCHAR(100) NOT NULL DEFAULT '3-7 business days',
+        store_latitude DECIMAL(10,7) NULL,
+        store_longitude DECIMAL(10,7) NULL,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `;
     const createOrderItemsTableQuery = `
@@ -446,6 +465,9 @@ async function ensureDatabaseSchema() {
     for (const column of [
       "order_date DATE NULL",
       "order_time VARCHAR(20) DEFAULT '00:00'",
+      "delivery_charge DECIMAL(10,2) NOT NULL DEFAULT 0.00",
+      "delivery_distance_km DECIMAL(8,2) NULL",
+      "express_delivery TINYINT(1) NOT NULL DEFAULT 0",
     ]) {
       try {
         await connection.query(`ALTER TABLE orders ADD COLUMN ${column}`);
@@ -480,6 +502,8 @@ async function ensureDatabaseSchema() {
     }
     await connection.query(createOrderItemsTableQuery);
     await connection.query(createAddressesTableQuery);
+    await connection.query(createDeliverySettingsTableQuery);
+    await connection.query("INSERT IGNORE INTO delivery_settings (id) VALUES (1)");
     console.log("✅ Database schema ready.");
   } finally {
     await connection.end();

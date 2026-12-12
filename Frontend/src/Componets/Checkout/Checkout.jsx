@@ -67,6 +67,18 @@ const uniqueAddresses = (addresses) => {
   });
 };
 
+const roundCheckoutAmount = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
+
+const getDistanceInKm = (latitude1, longitude1, latitude2, longitude2) => {
+  const radians = (degrees) => degrees * Math.PI / 180;
+  const latitudeDelta = radians(latitude2 - latitude1);
+  const longitudeDelta = radians(longitude2 - longitude1);
+  const a = Math.sin(latitudeDelta / 2) ** 2 +
+    Math.cos(radians(latitude1)) * Math.cos(radians(latitude2)) *
+    Math.sin(longitudeDelta / 2) ** 2;
+  return roundCheckoutAmount(6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+};
+
 const loadRazorpayScript = () => new Promise((resolve, reject) => {
   if (window.Razorpay) {
     resolve(true);
@@ -97,6 +109,10 @@ const Checkout = () => {
   const [loadingAddresses, setLoadingAddresses] = useState(false);
   const [addressSearch, setAddressSearch] = useState("");
   const [orderSuccess, setOrderSuccess] = useState(null);
+  const [deliverySettings, setDeliverySettings] = useState(null);
+  const [deliverySettingsError, setDeliverySettingsError] = useState("");
+  const [deliveryCoordinates, setDeliveryCoordinates] = useState(null);
+  const [expressDelivery, setExpressDelivery] = useState(false);
 
   // Coupon state
   const [couponCode, setCouponCode] = useState("");
@@ -150,12 +166,88 @@ const Checkout = () => {
       .finally(() => setLoadingAddresses(false));
   }, [user]);
 
+  useEffect(() => {
+    let active = true;
+    api.get("/delivery-settings/public").then(({ data }) => {
+      const settings = data?.data;
+      const numericFields = [
+        settings?.base_delivery_charge,
+        settings?.free_delivery_minimum,
+        settings?.per_km_charge,
+        settings?.max_delivery_distance,
+        settings?.express_charge,
+      ].map(Number);
+      const storeLatitude = settings?.store_latitude == null ? null : Number(settings.store_latitude);
+      const storeLongitude = settings?.store_longitude == null ? null : Number(settings.store_longitude);
+      if (
+        numericFields.some((value) => !Number.isFinite(value) || value < 0) ||
+        typeof settings?.express_delivery !== "boolean" ||
+        typeof settings?.estimated_delivery !== "string" ||
+        !["Local", "City", "Custom radius"].includes(settings?.delivery_area) ||
+        (storeLatitude !== null && (!Number.isFinite(storeLatitude) || storeLatitude < -90 || storeLatitude > 90)) ||
+        (storeLongitude !== null && (!Number.isFinite(storeLongitude) || storeLongitude < -180 || storeLongitude > 180)) ||
+        ((storeLatitude === null) !== (storeLongitude === null))
+      ) {
+        throw new Error("Delivery settings response was invalid.");
+      }
+      if (active) {
+        setDeliverySettings({
+          base_delivery_charge: numericFields[0],
+          free_delivery_minimum: numericFields[1],
+          per_km_charge: numericFields[2],
+          max_delivery_distance: numericFields[3],
+          express_delivery: settings.express_delivery,
+          express_charge: numericFields[4],
+          delivery_area: settings.delivery_area,
+          estimated_delivery: settings.estimated_delivery,
+          store_latitude: storeLatitude,
+          store_longitude: storeLongitude,
+        });
+        setDeliverySettingsError("");
+      }
+    }).catch((error) => {
+      if (!active) return;
+      const message = error.response?.data?.message || error.message || "Unable to load delivery settings.";
+      setDeliverySettingsError(message);
+      toast.error(message);
+    });
+    return () => { active = false; };
+  }, []);
+
   const subtotal = checkoutItems.reduce(
     (sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 1),
     0
   );
   const discountAmount = appliedCoupon?.discount_amount || 0;
-  const totalAmount = Math.max(0, subtotal - discountAmount);
+  const discountedSubtotal = Math.max(0, subtotal - discountAmount);
+  const deliveryDistanceKm = deliveryCoordinates &&
+    deliverySettings?.store_latitude != null &&
+    deliverySettings?.store_longitude != null
+    ? getDistanceInKm(
+      deliverySettings.store_latitude,
+      deliverySettings.store_longitude,
+      deliveryCoordinates.latitude,
+      deliveryCoordinates.longitude,
+    )
+    : null;
+  const deliveryOutsideRange = deliveryDistanceKm != null &&
+    deliverySettings?.max_delivery_distance > 0 &&
+    deliveryDistanceKm > deliverySettings.max_delivery_distance;
+  const qualifiesForFreeDelivery = deliverySettings?.free_delivery_minimum > 0 &&
+    discountedSubtotal >= deliverySettings.free_delivery_minimum;
+  const standardDeliveryCharge = qualifiesForFreeDelivery
+    ? 0
+    : roundCheckoutAmount(
+      (deliverySettings?.base_delivery_charge || 0) +
+      (deliveryDistanceKm == null
+        ? 0
+        : deliveryDistanceKm * (deliverySettings?.per_km_charge || 0)),
+    );
+  const expressDeliveryCharge = expressDelivery && deliverySettings?.express_delivery
+    ? deliverySettings.express_charge
+    : 0;
+  const deliveryCharge = roundCheckoutAmount(standardDeliveryCharge + expressDeliveryCharge);
+  const totalAmount = roundCheckoutAmount(discountedSubtotal + deliveryCharge);
 
   const handleApplyCoupon = async () => {
     if (!couponCode.trim()) {
@@ -190,6 +282,9 @@ const Checkout = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    if (["door_number", "street_name", "landmark", "city", "district", "state", "country", "pincode"].includes(name)) {
+      setDeliveryCoordinates(null);
+    }
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
@@ -202,6 +297,7 @@ const Checkout = () => {
     setFetchingLocation(true);
     navigator.geolocation.getCurrentPosition(
       async ({ coords }) => {
+        setDeliveryCoordinates({ latitude: coords.latitude, longitude: coords.longitude });
         try {
           const response = await fetch(
             `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${coords.latitude}&lon=${coords.longitude}&zoom=18&addressdetails=1`,
@@ -271,6 +367,7 @@ const Checkout = () => {
   };
 
   const applySavedAddress = (address) => {
+    setDeliveryCoordinates(null);
     setFormData((prev) => ({
       ...prev,
       customer_name: address.customer_name || prev.customer_name,
@@ -366,6 +463,14 @@ const Checkout = () => {
       toast.error("Please enter your area pincode");
       return;
     }
+    if (!deliverySettings) {
+      toast.error(deliverySettingsError || "Delivery settings are unavailable. Please try again.");
+      return;
+    }
+    if (deliveryOutsideRange) {
+      toast.error(`Delivery is available only within ${deliverySettings.max_delivery_distance} km of our store.`);
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -402,6 +507,11 @@ const Checkout = () => {
         subtotal_amount: subtotal,
         coupon_code: appliedCoupon?.code || null,
         discount_amount: discountAmount || 0,
+        delivery_charge: deliveryCharge,
+        delivery_distance_km: deliveryDistanceKm,
+        delivery_latitude: deliveryCoordinates?.latitude ?? null,
+        delivery_longitude: deliveryCoordinates?.longitude ?? null,
+        express_delivery: expressDelivery,
         payment_method: formData.payment_method,
         notes: formData.notes.trim() || null,
         clear_cart: !isDirectBuy, // only clear cart if checking out cart items
@@ -984,12 +1094,66 @@ const Checkout = () => {
                     <span>Items Subtotal</span>
                     <span className="font-bold text-[#222]">₹{subtotal}</span>
                   </div>
+                  {deliverySettings?.express_delivery && (
+                    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[#ede5db] bg-[#fdfaf6] px-3 py-2.5 text-[#1d2925]">
+                      <span>
+                        <span className="block text-xs font-bold">Express delivery</span>
+                        <span className="block text-[10px] text-[#777]">Add ₹{deliverySettings.express_charge} to your order</span>
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={expressDelivery}
+                        onChange={(event) => setExpressDelivery(event.target.checked)}
+                        className="h-4 w-4 accent-[#1a3c36]"
+                      />
+                    </label>
+                  )}
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-1">
-                      <Truck className="h-3.5 w-3.5 text-[#1b794b]" /> Delivery
+                      <Truck className="h-3.5 w-3.5 text-[#1b794b]" />
+                      {deliveryDistanceKm == null ? "Delivery" : `Delivery (${deliveryDistanceKm} km)`}
                     </span>
-                    <span className="font-bold text-[#1b794b]">FREE</span>
+                    <span className="font-bold text-[#1b794b]">
+                      {standardDeliveryCharge === 0 ? "FREE" : `₹${standardDeliveryCharge.toFixed(2)}`}
+                    </span>
                   </div>
+                  {expressDeliveryCharge > 0 && (
+                    <div className="flex justify-between">
+                      <span>Express delivery</span>
+                      <span className="font-bold text-[#222]">₹{expressDeliveryCharge.toFixed(2)}</span>
+                    </div>
+                  )}
+                  {deliverySettings?.estimated_delivery && (
+                    <div className="flex justify-between">
+                      <span>Estimated delivery</span>
+                      <span className="font-semibold text-[#222]">{deliverySettings.estimated_delivery}</span>
+                    </div>
+                  )}
+                  {deliverySettings?.delivery_area && (
+                    <div className="flex justify-between">
+                      <span>Delivery service area</span>
+                      <span className="font-semibold text-[#222]">{deliverySettings.delivery_area}</span>
+                    </div>
+                  )}
+                  {deliverySettingsError && (
+                    <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">{deliverySettingsError}</p>
+                  )}
+                  {deliveryOutsideRange && (
+                    <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+                      Delivery is available only within {deliverySettings.max_delivery_distance} km of our store.
+                    </p>
+                  )}
+                  {deliveryCoordinates && (deliverySettings?.per_km_charge > 0 || deliverySettings?.max_delivery_distance > 0) &&
+                    (deliverySettings?.store_latitude == null || deliverySettings?.store_longitude == null) && (
+                    <p className="rounded-lg bg-[#fff7ef] px-3 py-2 text-[11px] leading-5 text-[#8b5a35]">
+                      Store coordinates are not set, so distance fees and range checks are unavailable.
+                    </p>
+                  )}
+                  {!deliveryCoordinates && (deliverySettings?.per_km_charge > 0 || deliverySettings?.max_delivery_distance > 0) && (
+                    <p className="rounded-lg bg-[#fff7ef] px-3 py-2 text-[11px] leading-5 text-[#8b5a35]">
+                      Share your current location to calculate distance-based delivery charges and check the delivery range.
+                    </p>
+                  )}
                   {appliedCoupon && (
                     <div className="flex justify-between text-[#1b794b]">
                       <span className="flex items-center gap-1">
@@ -1007,7 +1171,7 @@ const Checkout = () => {
                 {/* PLACE ORDER BUTTON */}
                 <button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || !deliverySettings || deliveryOutsideRange}
                   className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#1a3c36] py-3.5 text-xs font-bold text-white shadow-lg transition hover:bg-[#235048] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting ? (

@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const Razorpay = require("razorpay");
 const orderModule = require("../modules/orderModule");
 const cartModule = require("../modules/cartModule");
+const deliverySettingsModule = require("../modules/deliverySettingsModule");
 
 const getRazorpayClient = () => {
   if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
@@ -105,6 +106,9 @@ const createOrder = async (req, res) => {
       items = [],
       clear_cart = false,
       payment_verified = false,
+      delivery_latitude,
+      delivery_longitude,
+      express_delivery,
       // Legacy / billing format support
       order,
     } = req.body;
@@ -193,13 +197,25 @@ const createOrder = async (req, res) => {
       });
     }
 
-    const calculatedTotal =
-      Number(total_amount) ||
-      items.reduce(
-        (acc, item) =>
-          acc + Number(item.price || item.unit_price || 0) * Number(item.quantity || 1),
-        0
-      );
+    const calculatedSubtotal = items.reduce(
+      (acc, item) => acc + Number(item.price || item.unit_price || 0) * Number(item.quantity || 1),
+      0,
+    );
+    const calculatedDiscount = Math.min(
+      calculatedSubtotal,
+      Math.max(0, Number(discount_amount) || 0),
+    );
+    const deliverySettings = await deliverySettingsModule.getSettings();
+    const delivery = deliverySettingsModule.calculateDeliveryCharge(deliverySettings, {
+      subtotal: calculatedSubtotal,
+      discountAmount: calculatedDiscount,
+      expressDelivery: express_delivery === true,
+      latitude: delivery_latitude,
+      longitude: delivery_longitude,
+    });
+    const calculatedTotal = Math.round(
+      (Math.max(0, calculatedSubtotal - calculatedDiscount) + delivery.delivery_charge + Number.EPSILON) * 100,
+    ) / 100;
 
     const orderPayload = {
       user_id: user_id || req.user?.user_id || null,
@@ -213,6 +229,11 @@ const createOrder = async (req, res) => {
       state: (state || "").trim(),
       pincode: (pincode || "").trim(),
       total_amount: calculatedTotal,
+      subtotal_amount: calculatedSubtotal,
+      discount_amount: calculatedDiscount,
+      delivery_charge: delivery.delivery_charge,
+      delivery_distance_km: delivery.delivery_distance_km,
+      express_delivery: delivery.express_delivery,
       subtotal_amount: Number(subtotal_amount ?? total_amount ?? 0),
       coupon_code: coupon_code || null,
       discount_amount: Number(discount_amount || 0),
@@ -259,7 +280,7 @@ const createOrder = async (req, res) => {
     });
   } catch (error) {
     console.error("Create order error:", error);
-    res.status(error.statusCode || 500).json({
+    res.status(error.status || error.statusCode || 500).json({
       success: false,
       message: error.message || "Failed to place order",
     });

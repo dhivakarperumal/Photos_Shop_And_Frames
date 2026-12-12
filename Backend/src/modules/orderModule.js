@@ -259,13 +259,16 @@ const createOrder = async (arg1, arg2 = [], arg3 = null) => {
         state,
         pincode,
         total_amount,
+        delivery_charge,
+        delivery_distance_km,
+        express_delivery,
         payment_method,
         payment_status,
         order_status,
         notes,
         created_by,
         updated_by
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
 
     const orderValues = [
@@ -281,6 +284,9 @@ const createOrder = async (arg1, arg2 = [], arg3 = null) => {
       orderData.state || "",
       orderData.pincode || "",
       Number(orderData.total_amount || 0),
+      Number(orderData.delivery_charge || 0),
+      orderData.delivery_distance_km == null ? null : Number(orderData.delivery_distance_km),
+      orderData.express_delivery ? 1 : 0,
       orderData.payment_method || "Cash On Delivery",
       orderData.payment_status || "Pending",
       orderData.order_status || "Pending",
