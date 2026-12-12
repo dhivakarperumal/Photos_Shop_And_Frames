@@ -68,7 +68,7 @@ const HomeGallery = () => {
 
     const fetchGallery = async () => {
       try {
-        const response = await api.get("/gallery");
+        const response = await api.get("/gallery", { skipCache: true });
         const activeAlbums = (
           Array.isArray(response.data?.data) ? response.data.data : []
         ).filter((album) => (album.status || "Active") === "Active");
@@ -76,7 +76,9 @@ const HomeGallery = () => {
         const detailedAlbums = await Promise.all(
           activeAlbums.map(async (album) => {
             try {
-              const detail = await api.get(`/gallery/${album.album_id}`);
+              const detail = await api.get(`/gallery/${album.album_id}`, {
+                skipCache: true,
+              });
               return detail.data?.data || album;
             } catch {
               return album;
