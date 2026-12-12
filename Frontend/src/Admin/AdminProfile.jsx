@@ -156,12 +156,23 @@ const AdminProfile = () => {
               <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Your profile</h1>
               <p className="mt-2 max-w-lg text-sm leading-6 text-[#d7e4df]">Keep your administrator details current and easy to recognize.</p>
             </div>
-            <div className="flex w-fit shrink-0 items-center gap-3 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 backdrop-blur-sm">
-              <BadgeCheck className="h-5 w-5 text-[#e5c875]" />
-              <div>
-                <p className="text-xs font-bold">Verified account</p>
-                <p className="text-[11px] text-[#c1d3cc]">Admin access enabled</p>
+            <div className="flex w-fit shrink-0 items-center gap-4 rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur-sm">
+              <div className="flex items-center gap-3">
+                <BadgeCheck className="h-5 w-5 text-[#e5c875]" />
+                <div>
+                  <p className="text-xs font-bold">Verified account</p>
+                  <p className="text-[11px] text-[#c1d3cc]">Admin access enabled</p>
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={openPasswordModal}
+                disabled={!profileId}
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-xs font-bold text-white transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5c875] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <LockKeyhole className="h-4 w-4" />
+                Change password
+              </button>
             </div>
           </div>
         </section>
@@ -235,16 +246,7 @@ const AdminProfile = () => {
                   <span className="block text-[11px] leading-5 text-[#8a918d]">Email and role are managed by your administrator account.</span>
                 </label>
               </div>
-              <div className="mt-7 flex flex-col-reverse gap-3 border-t border-[#f0ebe6] pt-5 sm:flex-row sm:justify-end">
-                <button
-                  type="button"
-                  onClick={openPasswordModal}
-                  disabled={!profileId}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#dfe2e5] px-5 py-3 text-sm font-bold text-[#52615b] transition hover:border-[#b07838] hover:bg-[#faf9f8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a843] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <LockKeyhole className="h-4 w-4" />
-                  Change password
-                </button>
+              <div className="mt-7 flex justify-end border-t border-[#f0ebe6] pt-5">
                 <button
                   type="submit"
                   disabled={saving || !profileId}
