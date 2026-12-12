@@ -94,7 +94,8 @@ const AdminReviews = () => {
     userProfile?.id ||
     user?.user_id ||
     user?.id ||
-    "45e2dff5-104d-43ce-aed1-fb118b2e2ca9";
+    user?.uuid ||
+    null;
 
   // ==========================================
   // DATA STATE
@@ -350,6 +351,11 @@ const AdminReviews = () => {
   const handlePhotoUpload = async (file) => {
     if (!file) return;
 
+    if (!localStorage.getItem("token")?.trim()) {
+      toast.error("Please sign in before uploading a review photo.");
+      return;
+    }
+
     if (!file.type.startsWith("image/")) {
       toast.error("Please upload an image file (JPG, PNG, WEBP).");
       return;
@@ -371,6 +377,9 @@ const AdminReviews = () => {
     try {
       const response = await api.post("/upload", formData);
       const serverUrl = response?.data?.url || response?.data?.urls?.[0] || "";
+      if (!serverUrl) {
+        throw new Error(response?.data?.message || "The server did not return an image URL.");
+      }
       setFormPhoto((prev) => ({
         ...prev,
         url: serverUrl,
@@ -378,7 +387,12 @@ const AdminReviews = () => {
       toast.success("Review photo uploaded to review folder!");
     } catch (err) {
       console.error("Review photo upload error:", err);
-      toast.error("Photo upload failed, preview will be used.");
+      URL.revokeObjectURL(preview);
+      setFormPhoto(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      toast.error(err.response?.data?.message || err.message || "Photo upload failed. Please try again.");
     } finally {
       setIsUploadingPhoto(false);
     }
@@ -399,6 +413,16 @@ const AdminReviews = () => {
   // ==========================================
   const handleSubmitReview = async (e) => {
     e.preventDefault();
+
+    if (!localStorage.getItem("token")?.trim() || !currentUserId) {
+      toast.error("Please sign in before saving a review.");
+      return;
+    }
+
+    if (isUploadingPhoto) {
+      toast.error("Please wait for the review photo upload to finish.");
+      return;
+    }
 
     if (!formProduct) {
       toast.error("Please select a product for this review.");
