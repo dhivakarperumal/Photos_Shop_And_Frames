@@ -48,28 +48,110 @@ const AdminProfile = () => {
   };
 
   const displayName = profile.username || profile.displayName || "Administrator";
-  const initials = displayName.slice(0, 2).toUpperCase();
+  const initials = String(displayName).slice(0, 2).toUpperCase();
 
   if (loading) return <div className="flex min-h-[60vh] items-center justify-center text-sm text-[#66736e]">Loading profile...</div>;
 
   return (
-    <div className="min-h-[calc(100vh-120px)] bg-[#f3f4f6] px-1 py-2 md:px-3 md:py-4">
+    <div className="w-full">
       <div className="mx-auto max-w-6xl">
-        <div className="relative overflow-hidden rounded-[28px] bg-[#173b35] px-6 py-8 text-white shadow-[0_18px_50px_rgba(23,59,53,0.18)] md:px-10 md:py-10">
-          <div className="absolute -right-16 -top-24 h-64 w-64 rounded-full border-[36px] border-[#d4a843]/25" />
-          <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-            <div><p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#e5c875]">Account settings</p><h1 className="mt-2 text-3xl font-black tracking-tight md:text-4xl">Your profile</h1><p className="mt-2 max-w-lg text-sm text-[#d7e4df]">Keep your administrator details current and easy to recognize.</p></div>
-            <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 backdrop-blur-sm"><BadgeCheck className="h-5 w-5 text-[#e5c875]" /><div><p className="text-xs font-bold">Verified account</p><p className="text-[11px] text-[#c1d3cc]">Admin access enabled</p></div></div>
+        <section className="relative overflow-hidden rounded-3xl bg-[#173b35] px-5 py-6 text-white shadow-[0_14px_36px_rgba(23,59,53,0.14)] sm:px-8 sm:py-8">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-28 h-64 w-64 rounded-full border-[36px] border-[#d4a843]/20" />
+          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#e5c875]">Account settings</p>
+              <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Your profile</h1>
+              <p className="mt-2 max-w-lg text-sm leading-6 text-[#d7e4df]">Keep your administrator details current and easy to recognize.</p>
+            </div>
+            <div className="flex w-fit shrink-0 items-center gap-3 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 backdrop-blur-sm">
+              <BadgeCheck className="h-5 w-5 text-[#e5c875]" />
+              <div>
+                <p className="text-xs font-bold">Verified account</p>
+                <p className="text-[11px] text-[#c1d3cc]">Admin access enabled</p>
+              </div>
+            </div>
           </div>
-        </div>
+        </section>
 
-        <div className="-mt-8 grid gap-6 px-3 pb-8 lg:grid-cols-[290px_1fr] lg:px-8">
-          <aside className="relative rounded-3xl border border-[#e7e0d8] bg-white p-6 shadow-[0_8px_30px_rgba(31,31,31,0.07)]">
-            <div className="flex flex-col items-center text-center"><div className="flex h-28 w-28 items-center justify-center rounded-[32px] border-8 border-[#f3ead7] bg-[#d4a843] text-3xl font-black text-[#173b35] shadow-lg">{initials}</div><h2 className="mt-5 text-xl font-black text-[#1f2925]">{displayName}</h2><p className="mt-1 text-sm text-[#7a817d]">{profile.email || "No email added"}</p><span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#edf7f1] px-3 py-1.5 text-xs font-bold text-[#2d7b5a]"><ShieldCheck className="h-3.5 w-3.5" /> {profile.role || "Administrator"}</span></div>
-            <div className="mt-7 space-y-3 border-t border-[#f0ebe6] pt-5 text-left"><div className="flex items-center gap-3 text-xs text-[#66736e]"><CalendarDays className="h-4 w-4 text-[#b07838]" /><span>Joined {profile.created_at ? new Date(profile.created_at).toLocaleDateString("en-IN") : "Recently"}</span></div><div className="flex items-center gap-3 text-xs text-[#66736e]"><Check className="h-4 w-4 text-[#2d7b5a]" /><span>Account status: {profile.status || "Active"}</span></div></div>
+        <div className="mt-5 grid items-start gap-5 pb-6 lg:grid-cols-[minmax(250px,300px)_minmax(0,1fr)]">
+          <aside className="rounded-3xl border border-[#e7e0d8] bg-white p-6 shadow-[0_8px_28px_rgba(31,31,31,0.06)]">
+            <div className="flex flex-col items-center text-center">
+              <div className="flex h-24 w-24 items-center justify-center rounded-3xl border-[6px] border-[#f3ead7] bg-[#d4a843] text-2xl font-black text-[#173b35] shadow-md">
+                {initials}
+              </div>
+              <h2 className="mt-4 max-w-full break-words text-xl font-black text-[#1f2925]">{displayName}</h2>
+              <p className="mt-1 max-w-full break-all text-sm text-[#7a817d]">{profile.email || "No email added"}</p>
+              <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#edf7f1] px-3 py-1.5 text-xs font-bold capitalize text-[#2d7b5a]">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {profile.role || "Administrator"}
+              </span>
+            </div>
+            <div className="mt-6 space-y-4 border-t border-[#f0ebe6] pt-5">
+              <div className="flex items-start gap-3 text-sm text-[#66736e]">
+                <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-[#b07838]" />
+                <span>Joined {profile.created_at ? new Date(profile.created_at).toLocaleDateString("en-IN") : "Recently"}</span>
+              </div>
+              <div className="flex items-start gap-3 text-sm text-[#66736e]">
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#2d7b5a]" />
+                <span>Account status: {profile.status || "Active"}</span>
+              </div>
+            </div>
           </aside>
 
-          <form onSubmit={handleSubmit} className="rounded-3xl border border-[#e7e0d8] bg-white p-6 shadow-[0_8px_30px_rgba(31,31,31,0.07)] md:p-8"><div className="border-b border-[#f0ebe6] pb-5"><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#b07838]">Personal information</p><h2 className="mt-1 text-xl font-black text-[#1f2925]">Profile details</h2><p className="mt-1 text-sm text-[#7a817d]">Update the information shown across your admin workspace.</p></div><div className="mt-7 grid gap-5 md:grid-cols-2"><label className="space-y-2"><span className="flex items-center gap-2 text-sm font-bold text-[#333]"><UserRound className="h-4 w-4 text-[#b07838]" /> Full name</span><input required value={form.username} onChange={(event) => setForm({ ...form, username: event.target.value })} className="h-12 w-full rounded-xl border border-[#dfe2e5] bg-[#faf9f8] px-4 text-sm outline-none transition focus:border-[#b07838] focus:ring-2 focus:ring-[#d4a843]/20" /></label><label className="space-y-2"><span className="flex items-center gap-2 text-sm font-bold text-[#333]"><Phone className="h-4 w-4 text-[#b07838]" /> Phone number</span><input value={form.mobile_number} onChange={(event) => setForm({ ...form, mobile_number: event.target.value })} className="h-12 w-full rounded-xl border border-[#dfe2e5] bg-[#faf9f8] px-4 text-sm outline-none transition focus:border-[#b07838] focus:ring-2 focus:ring-[#d4a843]/20" /></label><label className="space-y-2 md:col-span-2"><span className="flex items-center gap-2 text-sm font-bold text-[#333]"><Mail className="h-4 w-4 text-[#b07838]" /> Email address</span><input disabled value={profile.email || ""} className="h-12 w-full cursor-not-allowed rounded-xl border border-[#e5e1dc] bg-[#f3f1ee] px-4 text-sm text-[#777]" /><span className="block text-[11px] text-[#8a918d]">Email and role are managed by your administrator account.</span></label></div><div className="mt-8 flex justify-end border-t border-[#f0ebe6] pt-5"><button type="submit" disabled={saving || !profileId} className="inline-flex items-center gap-2 rounded-xl bg-[#173b35] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#214a42] disabled:cursor-not-allowed disabled:opacity-60"><Save className="h-4 w-4" /> {saving ? "Saving..." : "Save changes"}</button></div></form>
+          <form onSubmit={handleSubmit} className="min-w-0 rounded-3xl border border-[#e7e0d8] bg-white p-5 shadow-[0_8px_28px_rgba(31,31,31,0.06)] sm:p-7">
+            <div className="border-b border-[#f0ebe6] pb-5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#b07838]">Personal information</p>
+              <h2 className="mt-1 text-xl font-black text-[#1f2925]">Profile details</h2>
+              <p className="mt-1 text-sm leading-6 text-[#7a817d]">Update the information shown across your admin workspace.</p>
+            </div>
+            <div className="mt-6 grid gap-5 sm:grid-cols-2">
+              <label className="min-w-0 space-y-2">
+                <span className="flex items-center gap-2 text-sm font-bold text-[#333]">
+                  <UserRound className="h-4 w-4 shrink-0 text-[#b07838]" />
+                  Full name
+                </span>
+                <input
+                  required
+                  value={form.username}
+                  onChange={(event) => setForm((previous) => ({ ...previous, username: event.target.value }))}
+                  className="h-12 w-full rounded-xl border border-[#dfe2e5] bg-[#faf9f8] px-4 text-sm outline-none transition focus:border-[#b07838] focus:ring-2 focus:ring-[#d4a843]/20"
+                />
+              </label>
+              <label className="min-w-0 space-y-2">
+                <span className="flex items-center gap-2 text-sm font-bold text-[#333]">
+                  <Phone className="h-4 w-4 shrink-0 text-[#b07838]" />
+                  Phone number
+                </span>
+                <input
+                  value={form.mobile_number}
+                  onChange={(event) => setForm((previous) => ({ ...previous, mobile_number: event.target.value }))}
+                  className="h-12 w-full rounded-xl border border-[#dfe2e5] bg-[#faf9f8] px-4 text-sm outline-none transition focus:border-[#b07838] focus:ring-2 focus:ring-[#d4a843]/20"
+                />
+              </label>
+              <label className="min-w-0 space-y-2 sm:col-span-2">
+                <span className="flex items-center gap-2 text-sm font-bold text-[#333]">
+                  <Mail className="h-4 w-4 shrink-0 text-[#b07838]" />
+                  Email address
+                </span>
+                <input
+                  disabled
+                  value={profile.email || ""}
+                  className="h-12 w-full rounded-xl border border-[#e5e1dc] bg-[#f3f1ee] px-4 text-sm text-[#777]"
+                />
+                <span className="block text-[11px] leading-5 text-[#8a918d]">Email and role are managed by your administrator account.</span>
+              </label>
+            </div>
+            <div className="mt-7 flex justify-end border-t border-[#f0ebe6] pt-5">
+              <button
+                type="submit"
+                disabled={saving || !profileId}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#173b35] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#214a42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a843] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Save className="h-4 w-4" />
+                {saving ? "Saving..." : "Save changes"}
+              </button>
+            </div>
+          </form>
         </div>
       </div>
     </div>
