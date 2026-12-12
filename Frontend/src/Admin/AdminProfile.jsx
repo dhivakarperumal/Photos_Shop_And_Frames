@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BadgeCheck, CalendarDays, Check, Mail, Phone, Save, ShieldCheck, UserRound } from "lucide-react";
+import { BadgeCheck, CalendarDays, Check, Eye, EyeOff, LockKeyhole, Mail, Phone, Save, ShieldCheck, UserRound } from "lucide-react";
 import api from "../api";
 import { useAuth } from "../PrivateRouter/AuthContext";
 import toast from "react-hot-toast";
@@ -11,6 +11,17 @@ const AdminProfile = () => {
   const [form, setForm] = useState({ username: profile.username || profile.displayName || "", mobile_number: profile.mobile_number || profile.phone || "" });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+  const [showPassword, setShowPassword] = useState({
+    current: false,
+    new: false,
+    confirm: false,
+  });
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -47,8 +58,59 @@ const AdminProfile = () => {
     }
   };
 
+  const handlePasswordSubmit = async (event) => {
+    event.preventDefault();
+    if (!profileId) {
+      toast.error("Unable to identify the administrator account");
+      return;
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      toast.error("New passwords do not match");
+      return;
+    }
+    if (passwordForm.newPassword.length < 8) {
+      toast.error("New password must be at least 8 characters long");
+      return;
+    }
+
+    try {
+      setPasswordSaving(true);
+      await api.put(`/users/password/${profileId}`, {
+        currentPassword: passwordForm.currentPassword,
+        newPassword: passwordForm.newPassword,
+      });
+      setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      setShowPassword({ current: false, new: false, confirm: false });
+      toast.success("Password changed successfully");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Could not change password");
+    } finally {
+      setPasswordSaving(false);
+    }
+  };
+
   const displayName = profile.username || profile.displayName || "Administrator";
   const initials = String(displayName).slice(0, 2).toUpperCase();
+  const passwordFields = [
+    {
+      name: "currentPassword",
+      label: "Current password",
+      visibility: "current",
+      autoComplete: "current-password",
+    },
+    {
+      name: "newPassword",
+      label: "New password",
+      visibility: "new",
+      autoComplete: "new-password",
+    },
+    {
+      name: "confirmPassword",
+      label: "Confirm new password",
+      visibility: "confirm",
+      autoComplete: "new-password",
+    },
+  ];
 
   if (loading) return <div className="flex min-h-[60vh] items-center justify-center text-sm text-[#66736e]">Loading profile...</div>;
 
@@ -98,60 +160,119 @@ const AdminProfile = () => {
             </div>
           </aside>
 
-          <form onSubmit={handleSubmit} className="min-w-0 rounded-3xl border border-[#e7e0d8] bg-white p-5 shadow-[0_8px_28px_rgba(31,31,31,0.06)] sm:p-7">
-            <div className="border-b border-[#f0ebe6] pb-5">
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#b07838]">Personal information</p>
-              <h2 className="mt-1 text-xl font-black text-[#1f2925]">Profile details</h2>
-              <p className="mt-1 text-sm leading-6 text-[#7a817d]">Update the information shown across your admin workspace.</p>
-            </div>
-            <div className="mt-6 grid gap-5 sm:grid-cols-2">
-              <label className="min-w-0 space-y-2">
-                <span className="flex items-center gap-2 text-sm font-bold text-[#333]">
-                  <UserRound className="h-4 w-4 shrink-0 text-[#b07838]" />
-                  Full name
+          <div className="min-w-0 space-y-5">
+            <form onSubmit={handleSubmit} className="min-w-0 rounded-3xl border border-[#e7e0d8] bg-white p-5 shadow-[0_8px_28px_rgba(31,31,31,0.06)] sm:p-7">
+              <div className="border-b border-[#f0ebe6] pb-5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#b07838]">Personal information</p>
+                <h2 className="mt-1 text-xl font-black text-[#1f2925]">Profile details</h2>
+                <p className="mt-1 text-sm leading-6 text-[#7a817d]">Update the information shown across your admin workspace.</p>
+              </div>
+              <div className="mt-6 grid gap-5 sm:grid-cols-2">
+                <label className="min-w-0 space-y-2">
+                  <span className="flex items-center gap-2 text-sm font-bold text-[#333]">
+                    <UserRound className="h-4 w-4 shrink-0 text-[#b07838]" />
+                    Full name
+                  </span>
+                  <input
+                    required
+                    value={form.username}
+                    onChange={(event) => setForm((previous) => ({ ...previous, username: event.target.value }))}
+                    className="h-12 w-full rounded-xl border border-[#dfe2e5] bg-[#faf9f8] px-4 text-sm outline-none transition focus:border-[#b07838] focus:ring-2 focus:ring-[#d4a843]/20"
+                  />
+                </label>
+                <label className="min-w-0 space-y-2">
+                  <span className="flex items-center gap-2 text-sm font-bold text-[#333]">
+                    <Phone className="h-4 w-4 shrink-0 text-[#b07838]" />
+                    Phone number
+                  </span>
+                  <input
+                    value={form.mobile_number}
+                    onChange={(event) => setForm((previous) => ({ ...previous, mobile_number: event.target.value }))}
+                    className="h-12 w-full rounded-xl border border-[#dfe2e5] bg-[#faf9f8] px-4 text-sm outline-none transition focus:border-[#b07838] focus:ring-2 focus:ring-[#d4a843]/20"
+                  />
+                </label>
+                <label className="min-w-0 space-y-2 sm:col-span-2">
+                  <span className="flex items-center gap-2 text-sm font-bold text-[#333]">
+                    <Mail className="h-4 w-4 shrink-0 text-[#b07838]" />
+                    Email address
+                  </span>
+                  <input
+                    disabled
+                    value={profile.email || ""}
+                    className="h-12 w-full rounded-xl border border-[#e5e1dc] bg-[#f3f1ee] px-4 text-sm text-[#777]"
+                  />
+                  <span className="block text-[11px] leading-5 text-[#8a918d]">Email and role are managed by your administrator account.</span>
+                </label>
+              </div>
+              <div className="mt-7 flex justify-end border-t border-[#f0ebe6] pt-5">
+                <button
+                  type="submit"
+                  disabled={saving || !profileId}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#173b35] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#214a42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a843] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <Save className="h-4 w-4" />
+                  {saving ? "Saving..." : "Save changes"}
+                </button>
+              </div>
+            </form>
+
+            <section className="rounded-3xl border border-[#e7e0d8] bg-white p-5 shadow-[0_8px_28px_rgba(31,31,31,0.06)] sm:p-7">
+              <div className="flex items-start gap-3 border-b border-[#f0ebe6] pb-5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#edf7f1] text-[#2d7b5a]">
+                  <LockKeyhole className="h-5 w-5" />
                 </span>
-                <input
-                  required
-                  value={form.username}
-                  onChange={(event) => setForm((previous) => ({ ...previous, username: event.target.value }))}
-                  className="h-12 w-full rounded-xl border border-[#dfe2e5] bg-[#faf9f8] px-4 text-sm outline-none transition focus:border-[#b07838] focus:ring-2 focus:ring-[#d4a843]/20"
-                />
-              </label>
-              <label className="min-w-0 space-y-2">
-                <span className="flex items-center gap-2 text-sm font-bold text-[#333]">
-                  <Phone className="h-4 w-4 shrink-0 text-[#b07838]" />
-                  Phone number
-                </span>
-                <input
-                  value={form.mobile_number}
-                  onChange={(event) => setForm((previous) => ({ ...previous, mobile_number: event.target.value }))}
-                  className="h-12 w-full rounded-xl border border-[#dfe2e5] bg-[#faf9f8] px-4 text-sm outline-none transition focus:border-[#b07838] focus:ring-2 focus:ring-[#d4a843]/20"
-                />
-              </label>
-              <label className="min-w-0 space-y-2 sm:col-span-2">
-                <span className="flex items-center gap-2 text-sm font-bold text-[#333]">
-                  <Mail className="h-4 w-4 shrink-0 text-[#b07838]" />
-                  Email address
-                </span>
-                <input
-                  disabled
-                  value={profile.email || ""}
-                  className="h-12 w-full rounded-xl border border-[#e5e1dc] bg-[#f3f1ee] px-4 text-sm text-[#777]"
-                />
-                <span className="block text-[11px] leading-5 text-[#8a918d]">Email and role are managed by your administrator account.</span>
-              </label>
-            </div>
-            <div className="mt-7 flex justify-end border-t border-[#f0ebe6] pt-5">
-              <button
-                type="submit"
-                disabled={saving || !profileId}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#173b35] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#214a42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a843] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <Save className="h-4 w-4" />
-                {saving ? "Saving..." : "Save changes"}
-              </button>
-            </div>
-          </form>
+                <div>
+                  <h2 className="text-xl font-black text-[#1f2925]">Change password</h2>
+                  <p className="mt-1 text-sm leading-6 text-[#7a817d]">Enter your current password and choose a new one with at least 8 characters.</p>
+                </div>
+              </div>
+              <form onSubmit={handlePasswordSubmit} className="mt-6">
+                <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+                  {passwordFields.map((field) => (
+                    <label key={field.name} className="min-w-0 space-y-2">
+                      <span className="text-sm font-bold text-[#333]">{field.label}</span>
+                      <span className="relative block">
+                        <input
+                          required
+                          minLength={field.name === "currentPassword" ? undefined : 8}
+                          type={showPassword[field.visibility] ? "text" : "password"}
+                          autoComplete={field.autoComplete}
+                          value={passwordForm[field.name]}
+                          onChange={(event) => setPasswordForm((previous) => ({
+                            ...previous,
+                            [field.name]: event.target.value,
+                          }))}
+                          placeholder={field.name === "currentPassword" ? "Enter current password" : "At least 8 characters"}
+                          className="h-12 w-full rounded-xl border border-[#dfe2e5] bg-[#faf9f8] px-4 pr-12 text-sm outline-none transition focus:border-[#b07838] focus:ring-2 focus:ring-[#d4a843]/20"
+                        />
+                        <button
+                          type="button"
+                          aria-label={`${showPassword[field.visibility] ? "Hide" : "Show"} ${field.label.toLowerCase()}`}
+                          onClick={() => setShowPassword((previous) => ({
+                            ...previous,
+                            [field.visibility]: !previous[field.visibility],
+                          }))}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#7b8580] transition hover:text-[#173b35] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a843]"
+                        >
+                          {showPassword[field.visibility] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <div className="mt-6 flex justify-end border-t border-[#f0ebe6] pt-5">
+                  <button
+                    type="submit"
+                    disabled={passwordSaving || !profileId}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#173b35] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#214a42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a843] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <LockKeyhole className="h-4 w-4" />
+                    {passwordSaving ? "Updating..." : "Update password"}
+                  </button>
+                </div>
+              </form>
+            </section>
+          </div>
         </div>
       </div>
     </div>
