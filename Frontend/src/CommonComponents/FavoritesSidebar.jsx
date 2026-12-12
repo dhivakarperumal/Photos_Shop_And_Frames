@@ -30,7 +30,7 @@ const FavoritesSidebar = () => {
 
   const getImage = (item) => item.image || item.product_image || item.product_images?.[0];
   const getName = (item) => item.product_name || item.item_name || item.name || "Favorite item";
-  const getId = (item) => item.id || item._id || item.product_id;
+  const getId = (item) => item.product_id || item.id || item._id;
   const getPrice = (item) => item.price || item.total_price || item.selling_price || item.discount_price || 0;
   const getProductPath = (item) => {
     if (item.item_type === "gift") return `/gifts/${getId(item)}`;
